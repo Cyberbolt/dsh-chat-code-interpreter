@@ -1,7 +1,7 @@
 {
   "name": "dsh-chat-code-interpreter",
   "version": "0.1.0",
-  "description": "A sandboxed Python interpreter (Pydantic Monty) for DeepSeek Harness Chat mode: run_python with persistent variables and session-log-derived draft modules.",
+  "description": "A Python sandbox for DeepSeek Harness Chat mode: let the assistant compute in Python without files, shell or network access.",
   "type": "module",
   "license": "MIT",
   "author": "Cyberbolt",
