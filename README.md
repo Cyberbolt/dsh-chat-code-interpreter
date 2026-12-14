@@ -129,18 +129,21 @@ up host changes; a new Chat session applies preset changes.
 
 Source layout:
 
-| Path                    | Role                                                            |
-| ----------------------- | --------------------------------------------------------------- |
-| `src/tool.ts`           | `run_python` definition, argument validation, agent cleanup     |
-| `src/runtime.ts`        | One call: fold drafts, stage them, feed, assemble the result    |
-| `src/sandbox.ts`        | Monty pool, per-session REPL, LRU, cancellation, crashes        |
-| `src/snapshots.ts`      | Hibernation snapshots: format, quotas, validation, sweep        |
-| `src/drafts.ts`         | Deterministic `tool/call` fold and draft limits                 |
-| `src/session-drafts.ts` | Incremental fold cursor per session                             |
-| `src/staging.ts`        | Per-call scratch directories and cleanup                        |
-| `src/normalize.ts`      | Monty values (`Map`, `Set`, `BigInt`, bytes, instances) to text |
-| `src/errors.ts`         | Python failures versus interpreter infrastructure failures      |
-| `scripts/check-*.mjs`   | Static package and preset checks                                |
+| Path                  | Role                                                                 |
+| --------------------- | -------------------------------------------------------------------- |
+| `src/index.ts`        | Bundle entry: plugin metadata and `apply`                            |
+| `src/plugin.ts`       | Composition root: build the runtime, register the tool, tear down    |
+| `src/core/`           | Shared contracts, limits, text helpers, abort handling               |
+| `src/tool/`           | `run_python` definition, argument validation, description, rendering |
+| `src/runtime/`        | One call: fold drafts, stage them, feed, assemble; staging cleanup   |
+| `src/drafts/`         | Session-log draft fold and per-session cursor                        |
+| `src/sandbox/`        | Monty pool, hibernation snapshots, loader, error classification      |
+| `scripts/check-*.mjs` | Static package and preset checks                                     |
+
+Imports only point downward: `core` is the shared kernel; `drafts` and
+`sandbox` may import `core`; `runtime` may import `core` and `drafts`; `tool`
+may import `core` and `runtime`; `plugin.ts` wires everything and `index.ts`
+imports only `plugin.ts`. ESLint enforces the matrix.
 
 The compiled output imports only `@pydantic/monty` and
 `@deepseek-ai/dsh-home-paths`; every DeepSeek Harness import is type-only, so a

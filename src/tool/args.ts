@@ -3,8 +3,8 @@
  * @module dsh-chat-code-interpreter/args
  */
 
-import type { RunPythonArgs } from './contracts.js';
-import { MAX_CODE_CHARS, MAX_MODULE_NAME_CHARS, MODULE_NAME_PATTERN } from './limits.js';
+import type { RunPythonArgs } from '../core/contracts.js';
+import { MAX_CODE_CHARS, MAX_MODULE_NAME_CHARS, MODULE_NAME_PATTERN } from '../core/limits.js';
 
 const KNOWN_KEYS = new Set(['code', 'save_as', 'reset']);
 

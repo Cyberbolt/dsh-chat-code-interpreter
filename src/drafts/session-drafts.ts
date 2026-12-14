@@ -4,7 +4,7 @@
  * @module dsh-chat-code-interpreter/session-drafts
  */
 
-import type { EventSource } from './contracts.js';
+import type { EventSource } from '../core/contracts.js';
 import { createFoldState, foldEvent, type DraftFoldState } from './drafts.js';
 
 /** Keeps one fold state per live DSH session and advances it on demand. */

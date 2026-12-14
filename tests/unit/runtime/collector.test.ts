@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createOutputCollector } from '../../src/collector.js';
+import { createOutputCollector } from '../../../src/runtime/collector.js';
 
 describe('createOutputCollector', () => {
   it('accumulates stdout and stderr', () => {

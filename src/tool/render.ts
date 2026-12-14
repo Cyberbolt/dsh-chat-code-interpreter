@@ -7,7 +7,7 @@
  * @module dsh-chat-code-interpreter/render
  */
 
-import type { RunPythonOutput } from './contracts.js';
+import type { RunPythonOutput } from '../core/contracts.js';
 
 /**
  * Render a canonical result as one text block.

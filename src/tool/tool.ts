@@ -11,11 +11,11 @@
 import type { Agent } from '@deepseek-ai/dsh-agent';
 import type { JsonSchemaNode, ToolDefinition } from '@deepseek-ai/dsh-tools';
 import { parseRunArgs } from './args.js';
-import type { RunPythonOutput } from './contracts.js';
+import type { RunPythonOutput } from '../core/contracts.js';
 import { RUN_PYTHON_DESCRIPTION } from './description.js';
-import { RUN_PYTHON, TOOL_TIMEOUT_MS } from './limits.js';
+import { RUN_PYTHON, TOOL_TIMEOUT_MS } from '../core/limits.js';
 import { renderRunOutput } from './render.js';
-import type { InterpreterRuntime } from './runtime.js';
+import type { InterpreterRuntime } from '../runtime/runtime.js';
 
 const PARAMETERS: Record<string, unknown> = {
   type: 'object',

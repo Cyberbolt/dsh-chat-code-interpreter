@@ -7,12 +7,12 @@
 import type { Context } from '@deepseek-ai/cordis';
 // Type-only: makes `ctx.tools` resolve on the Cordis context.
 import type {} from '@deepseek-ai/dsh-tools';
-import { InterpreterRuntime } from './runtime.js';
-import { MontySandbox } from './sandbox.js';
-import { DraftStore } from './session-drafts.js';
-import { stagingRoot } from './staging.js';
-import { messageOf } from './text.js';
-import { createRunPython } from './tool.js';
+import { InterpreterRuntime } from './runtime/runtime.js';
+import { MontySandbox } from './sandbox/sandbox.js';
+import { DraftStore } from './drafts/session-drafts.js';
+import { stagingRoot } from './runtime/staging.js';
+import { messageOf } from './core/text.js';
+import { createRunPython } from './tool/tool.js';
 
 /**
  * Register the tool and the runtime teardown on a context.

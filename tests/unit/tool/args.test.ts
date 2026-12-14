@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseRunArgs } from '../../src/args.js';
-import { MAX_CODE_CHARS } from '../../src/limits.js';
+import { parseRunArgs } from '../../../src/tool/args.js';
+import { MAX_CODE_CHARS } from '../../../src/core/limits.js';
 
 describe('parseRunArgs', () => {
   it('accepts the minimal arguments', () => {

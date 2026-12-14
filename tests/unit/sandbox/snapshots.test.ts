@@ -1,8 +1,8 @@
 import { readdir, readFile, stat, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { FileSnapshotStore, SNAPSHOT_FORMAT } from '../../src/snapshots.js';
-import { removeDir, temporaryDir } from '../helpers.js';
+import { FileSnapshotStore, SNAPSHOT_FORMAT } from '../../../src/sandbox/snapshots.js';
+import { removeDir, temporaryDir } from '../../helpers.js';
 
 const STATE = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7]);
 

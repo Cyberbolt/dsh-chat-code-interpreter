@@ -114,18 +114,20 @@ pnpm test:integration   # 真实 Monty worker 池
 
 源码结构：
 
-| 路径                    | 职责                                                       |
-| ----------------------- | ---------------------------------------------------------- |
-| `src/tool.ts`           | `run_python` 定义、参数校验、agent 清理                    |
-| `src/runtime.ts`        | 单次调用：折叠草稿、生成暂存目录、执行、组装结果           |
-| `src/sandbox.ts`        | Monty 池、每会话 REPL、LRU、取消、崩溃                     |
-| `src/snapshots.ts`      | 休眠快照：格式、配额、校验与清扫                           |
-| `src/drafts.ts`         | 确定性的 `tool/call` 折叠与草稿上限                        |
-| `src/session-drafts.ts` | 每会话增量折叠游标                                         |
-| `src/staging.ts`        | 每次调用的暂存目录与清理                                   |
-| `src/normalize.ts`      | 把 Monty 值（`Map`、`Set`、`BigInt`、bytes、实例）转成文本 |
-| `src/errors.ts`         | Python 失败与解释器基础设施失败的区分                      |
-| `scripts/check-*.mjs`   | 包静态检查与预设一致性检查                                 |
+| 路径                  | 职责                                           |
+| --------------------- | ---------------------------------------------- |
+| `src/index.ts`        | 包入口：插件元数据与 `apply`                   |
+| `src/plugin.ts`       | 组装层：构建 runtime、注册工具、回收资源       |
+| `src/core/`           | 共享契约、限额、文本与取消辅助                 |
+| `src/tool/`           | `run_python` 定义、参数校验、描述与渲染        |
+| `src/runtime/`        | 单次调用：折叠草稿、暂存、执行、组装；暂存清理 |
+| `src/drafts/`         | 会话日志草稿折叠与每会话游标                   |
+| `src/sandbox/`        | Monty 池、休眠快照、加载器与错误分类           |
+| `scripts/check-*.mjs` | 包静态检查与预设一致性检查                     |
+
+依赖只向下：`core` 是共享内核；`drafts`、`sandbox` 只能依赖 `core`；
+`runtime` 依赖 `core` 与 `drafts`；`tool` 依赖 `core` 与 `runtime`；
+`plugin.ts` 负责装配，`index.ts` 只依赖 `plugin.ts`。ESLint 会强制这组方向。
 
 编译后的产物只 import `@pydantic/monty` 与 `@deepseek-ai/dsh-home-paths`；所有
 DeepSeek Harness 引用都是 type-only，避免已发布安装因重复模块实例破坏

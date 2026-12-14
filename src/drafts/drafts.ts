@@ -14,7 +14,7 @@ import {
   MAX_MODULE_NAME_CHARS,
   MODULE_NAME_PATTERN,
   RUN_PYTHON,
-} from './limits.js';
+} from '../core/limits.js';
 
 /** Fold state of one session: applied prefix plus the current draft modules. */
 export interface DraftFoldState {

@@ -4,9 +4,9 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, beforeEach, afterEach, describe, expect, it } from 'vitest';
-import type { SandboxFeedOutcome } from '../../src/contracts.js';
-import { MontySandbox } from '../../src/sandbox.js';
-import { FileSnapshotStore } from '../../src/snapshots.js';
+import type { SandboxFeedOutcome } from '../../src/core/contracts.js';
+import { MontySandbox } from '../../src/sandbox/sandbox.js';
+import { FileSnapshotStore } from '../../src/sandbox/snapshots.js';
 
 let sandbox: MontySandbox;
 let workspace: string;

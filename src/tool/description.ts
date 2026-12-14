@@ -9,7 +9,7 @@
  * @module dsh-chat-code-interpreter/description
  */
 
-import { FEED_LIMIT_SECS, LIMITATIONS_URL, MAX_LIVE_SESSIONS } from './limits.js';
+import { FEED_LIMIT_SECS, LIMITATIONS_URL, MAX_LIVE_SESSIONS } from '../core/limits.js';
 
 /** Static tool description sent to the model on every request. */
 export const RUN_PYTHON_DESCRIPTION = [

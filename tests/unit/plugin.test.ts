@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Context } from '@deepseek-ai/cordis';
 import type { ToolDefinition, ToolRunContext } from '@deepseek-ai/dsh-tools';
-import type { InterpretRequest } from '../../src/runtime.js';
-import type { InterpreterRuntime } from '../../src/runtime.js';
+import type { InterpretRequest } from '../../src/runtime/runtime.js';
+import type { InterpreterRuntime } from '../../src/runtime/runtime.js';
 import { install } from '../../src/plugin.js';
 import { FakeSession } from '../helpers.js';
 

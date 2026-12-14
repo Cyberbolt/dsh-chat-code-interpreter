@@ -3,7 +3,7 @@
  * @module dsh-chat-code-interpreter/collector
  */
 
-import type { CollectedOutput, PrintSink, PrintStream } from './contracts.js';
+import type { CollectedOutput, PrintSink, PrintStream } from '../core/contracts.js';
 
 /** One collector instance bound to a single feed. */
 export interface OutputCollector {

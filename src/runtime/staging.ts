@@ -11,7 +11,7 @@
 import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { dshPath } from '@deepseek-ai/dsh-home-paths';
-import { PLUGIN_SLUG } from './limits.js';
+import { PLUGIN_SLUG } from '../core/limits.js';
 
 /**
  * The cache root for interpreter staging directories.

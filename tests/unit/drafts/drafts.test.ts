@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createFoldState, foldEvent, parseSaveArguments, saveProblem } from '../../src/drafts.js';
-import { MAX_DRAFTS, MAX_DRAFT_BYTES } from '../../src/limits.js';
-import { FakeSession, toolCall, turnStart } from '../helpers.js';
+import {
+  createFoldState,
+  foldEvent,
+  parseSaveArguments,
+  saveProblem,
+} from '../../../src/drafts/drafts.js';
+import { MAX_DRAFTS, MAX_DRAFT_BYTES } from '../../../src/core/limits.js';
+import { FakeSession, toolCall, turnStart } from '../../helpers.js';
 
 describe('parseSaveArguments', () => {
   it('reads a valid save', () => {
@@ -90,7 +95,7 @@ describe('foldEvent', () => {
 
 describe('DraftStore feed', () => {
   it('exposes earlier saves to the next call and excludes the current one', async () => {
-    const { DraftStore } = await import('../../src/session-drafts.js');
+    const { DraftStore } = await import('../../../src/drafts/session-drafts.js');
     const store = new DraftStore();
     const session = new FakeSession();
     session.push(toolCall(0, 'call-1', { code: 'VALUE = 1', save_as: 'lib' }));
@@ -103,7 +108,7 @@ describe('DraftStore feed', () => {
   });
 
   it('refolds when the log became shorter than the cached cursor', async () => {
-    const { DraftStore } = await import('../../src/session-drafts.js');
+    const { DraftStore } = await import('../../../src/drafts/session-drafts.js');
     const store = new DraftStore();
     const session = new FakeSession();
     session.push(toolCall(0, 'call-1', { code: 'VALUE = 1', save_as: 'lib' }));

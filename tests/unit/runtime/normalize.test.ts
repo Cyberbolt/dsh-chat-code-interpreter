@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { describe, expect, it } from 'vitest';
-import { renderValue } from '../../src/normalize.js';
+import { renderValue } from '../../../src/runtime/normalize.js';
 
 describe('renderValue', () => {
   it('describes scalars as JSON', () => {

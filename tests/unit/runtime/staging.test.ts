@@ -1,8 +1,8 @@
 import { mkdir, readdir, stat, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { materializeDrafts, stagingRoot, sweepStaging } from '../../src/staging.js';
-import { removeDir, temporaryDir } from '../helpers.js';
+import { materializeDrafts, stagingRoot, sweepStaging } from '../../../src/runtime/staging.js';
+import { removeDir, temporaryDir } from '../../helpers.js';
 
 describe('staging', () => {
   it('materializes drafts into a fresh directory and removes it on close', async () => {

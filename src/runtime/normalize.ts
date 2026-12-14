@@ -9,7 +9,7 @@
  */
 
 import { Buffer } from 'node:buffer';
-import { clip } from './text.js';
+import { clip } from '../core/text.js';
 
 const MAX_NODES = 10_000;
 const MAX_DEPTH = 32;

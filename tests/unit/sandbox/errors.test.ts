@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifySandboxError } from '../../src/errors.js';
+import { classifySandboxError } from '../../../src/sandbox/errors.js';
 
 class MontyRuntimeError extends Error {
   readonly exception: { typeName: string; message: string };

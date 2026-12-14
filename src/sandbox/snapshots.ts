@@ -20,8 +20,8 @@ import {
   PLUGIN_SLUG,
   SNAPSHOT_TMP_STALE_MS,
   SNAPSHOT_TTL_MS,
-} from './limits.js';
-import { messageOf } from './text.js';
+} from '../core/limits.js';
+import { messageOf } from '../core/text.js';
 
 /** Format version of the snapshot container, not of the Monty dump inside it. */
 export const SNAPSHOT_FORMAT = 1;

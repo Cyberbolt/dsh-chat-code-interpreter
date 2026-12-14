@@ -8,8 +8,8 @@ import type {
   RunPythonArgs,
   RunPythonOutput,
   SandboxFeedOutcome,
-} from './contracts.js';
-import { TRACEBACK_LIMIT_CHARS, VALUE_LIMIT_CHARS } from './limits.js';
+} from '../core/contracts.js';
+import { TRACEBACK_LIMIT_CHARS, VALUE_LIMIT_CHARS } from '../core/limits.js';
 import { renderValue } from './normalize.js';
 
 /** Inputs of one canonical result. */

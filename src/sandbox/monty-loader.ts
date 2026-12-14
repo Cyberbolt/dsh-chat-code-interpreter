@@ -9,7 +9,7 @@
 
 import type { Monty, MontyOptions } from '@pydantic/monty';
 import type { MountDir, MountDirOptions } from '@pydantic/monty/node';
-import { messageOf } from './text.js';
+import { messageOf } from '../core/text.js';
 
 /** The Monty entry points the sandbox uses. */
 export interface MontyModule {

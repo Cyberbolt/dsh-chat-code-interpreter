@@ -9,7 +9,7 @@
  * @module dsh-chat-code-interpreter/sandbox
  */
 
-import { abortReason, raceAbort } from './abort.js';
+import { abortReason, raceAbort } from '../core/abort.js';
 import type { Monty as MontyPool, MontySession } from '@pydantic/monty';
 import type { MountDir as MontyMount } from '@pydantic/monty/node';
 import {
@@ -18,7 +18,7 @@ import {
   type SandboxFeedOutcome,
   type SandboxFeedRequest,
   type SandboxHost,
-} from './contracts.js';
+} from '../core/contracts.js';
 import { classifySandboxError } from './errors.js';
 import {
   CHECKOUT_TIMEOUT_SECS,
@@ -34,10 +34,10 @@ import {
   SCRIPT_NAME,
   SNAPSHOT_DUMP_TIMEOUT_MS,
   WORK_DIR,
-} from './limits.js';
+} from '../core/limits.js';
 import { loadMonty, type MontyModule } from './monty-loader.js';
 import { FileSnapshotStore, type SnapshotRead, type SnapshotStore } from './snapshots.js';
-import { messageOf } from './text.js';
+import { messageOf } from '../core/text.js';
 
 interface SessionEntry {
   readonly session: MontySession;

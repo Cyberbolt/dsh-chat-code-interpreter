@@ -14,8 +14,8 @@ import {
   MAX_MEMORY_BYTES,
   MAX_TOTAL_SLEEP_SECS,
   TRACEBACK_LIMIT_CHARS,
-} from './limits.js';
-import { clip, messageOf } from './text.js';
+} from '../core/limits.js';
+import { clip, messageOf } from '../core/text.js';
 
 const NOT_IMPLEMENTED_HINT = `Monty implements a subset of CPython 3.15; rewrite the unsupported construct instead of retrying (for example try/finally instead of with, or a built-in exception class instead of a custom one). Details: ${LIMITATIONS_URL}`;
 const MODULE_HINT = `That module is not available in the sandbox; use only the supported standard-library subset or implement it in code. Details: ${LIMITATIONS_URL}`;

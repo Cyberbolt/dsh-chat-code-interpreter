@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { RunPythonOutput } from '../../src/contracts.js';
-import { renderRunOutput } from '../../src/render.js';
+import type { RunPythonOutput } from '../../../src/core/contracts.js';
+import { renderRunOutput } from '../../../src/tool/render.js';
 
 function output(overrides: Partial<RunPythonOutput> = {}): RunPythonOutput {
   return {

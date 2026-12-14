@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RUN_PYTHON_DESCRIPTION } from '../../src/description.js';
-import { FEED_LIMIT_SECS, LIMITATIONS_URL, MAX_LIVE_SESSIONS } from '../../src/limits.js';
+import { RUN_PYTHON_DESCRIPTION } from '../../../src/tool/description.js';
+import { FEED_LIMIT_SECS, LIMITATIONS_URL, MAX_LIVE_SESSIONS } from '../../../src/core/limits.js';
 
 describe('RUN_PYTHON_DESCRIPTION', () => {
   it('states the execution limit, sandbox boundary, drafts and failure policy', () => {

@@ -2,12 +2,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { RunPythonArgs } from '../../src/contracts.js';
-import { renderRunOutput } from '../../src/render.js';
-import { InterpreterRuntime } from '../../src/runtime.js';
-import { MontySandbox } from '../../src/sandbox.js';
-import { DraftStore } from '../../src/session-drafts.js';
-import { FileSnapshotStore } from '../../src/snapshots.js';
+import type { RunPythonArgs } from '../../src/core/contracts.js';
+import { renderRunOutput } from '../../src/tool/render.js';
+import { InterpreterRuntime } from '../../src/runtime/runtime.js';
+import { MontySandbox } from '../../src/sandbox/sandbox.js';
+import { DraftStore } from '../../src/drafts/session-drafts.js';
+import { FileSnapshotStore } from '../../src/sandbox/snapshots.js';
 import { FakeSession, toolCall } from '../helpers.js';
 
 let sandbox: MontySandbox;

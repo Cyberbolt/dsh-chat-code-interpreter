@@ -1,9 +1,9 @@
 import { readdir } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { InterpreterRuntime } from '../../src/runtime.js';
-import { DraftStore } from '../../src/session-drafts.js';
-import type { RunPythonArgs } from '../../src/contracts.js';
-import { FakeSandbox, FakeSession, removeDir, temporaryDir, toolCall } from '../helpers.js';
+import { InterpreterRuntime } from '../../../src/runtime/runtime.js';
+import { DraftStore } from '../../../src/drafts/session-drafts.js';
+import type { RunPythonArgs } from '../../../src/core/contracts.js';
+import { FakeSandbox, FakeSession, removeDir, temporaryDir, toolCall } from '../../helpers.js';
 
 let root: string;
 let sandbox: FakeSandbox;

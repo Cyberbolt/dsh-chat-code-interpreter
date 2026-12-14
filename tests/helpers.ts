@@ -12,7 +12,7 @@ import type {
   SandboxFeedOutcome,
   SandboxFeedRequest,
   SandboxHost,
-} from '../src/contracts.js';
+} from '../src/core/contracts.js';
 
 /**
  * Build a committed `tool/call` event.

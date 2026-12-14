@@ -4,7 +4,7 @@
  * @module dsh-chat-code-interpreter/runtime
  */
 
-import { abortReason } from './abort.js';
+import { abortReason } from '../core/abort.js';
 import type {
   CollectedOutput,
   EventSource,
@@ -12,14 +12,14 @@ import type {
   RunPythonArgs,
   RunPythonOutput,
   SandboxHost,
-} from './contracts.js';
+} from '../core/contracts.js';
 import { createOutputCollector } from './collector.js';
-import { saveProblem } from './drafts.js';
-import { STDERR_LIMIT_CHARS, STDOUT_LIMIT_CHARS, STAGING_STALE_MS } from './limits.js';
+import { saveProblem } from '../drafts/drafts.js';
+import { STDERR_LIMIT_CHARS, STDOUT_LIMIT_CHARS, STAGING_STALE_MS } from '../core/limits.js';
 import { buildOutput } from './output.js';
-import type { DraftStore } from './session-drafts.js';
+import type { DraftStore } from '../drafts/session-drafts.js';
 import { materializeDrafts, sweepStaging } from './staging.js';
-import { messageOf } from './text.js';
+import { messageOf } from '../core/text.js';
 
 /** Dependencies of the interpreter runtime. */
 export interface InterpreterRuntimeDeps {
