@@ -40,6 +40,77 @@ async function walk(dir, extension, out = []) {
   return out;
 }
 
+const imageExtensions = new Set(['.svg', '.png', '.jpg', '.jpeg', '.webp']);
+const maxDetailBytes = 1024 * 1024;
+const maxDetailImageBytes = 5 * 1024 * 1024;
+
+/** True when the manifest's `files` array would ship the given package-relative path. */
+function packaged(target) {
+  const topLevel = target.split('/')[0];
+  return (pkg.files ?? []).some((entry) => {
+    if (typeof entry !== 'string') return false;
+    const normalized = entry.replace(/^\.\//u, '');
+    return normalized === target || normalized === topLevel || target.startsWith(`${normalized}/`);
+  });
+}
+
+/** Validate an optional `meta.detail` document: one localized image and nothing else. */
+async function checkDetail(language, detail) {
+  const label = `locale/${language}.json meta.detail`;
+  if (detail === undefined) return;
+  if (typeof detail !== 'string' || detail.length === 0) {
+    check(false, `${label} must be a non-empty string`);
+    return;
+  }
+  if (detail.startsWith('/') || detail.includes('\\') || detail.split('/').includes('..')) {
+    check(false, `${label} must be a package-relative path written with "/"`);
+    return;
+  }
+  if (!/\.(?:md|markdown)$/iu.test(detail)) {
+    check(false, `${label} must name a Markdown document`);
+    return;
+  }
+  const documentPath = join(root, detail);
+  if (!(await exists(documentPath))) {
+    check(false, `${label} names a missing document: ${detail}`);
+    return;
+  }
+  check((await stat(documentPath)).size <= maxDetailBytes, `${detail} must stay under 1 MiB`);
+  check(packaged(detail), `files must include ${detail}`);
+
+  const lines = (await readFile(documentPath, 'utf8'))
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  const image = lines.length === 1 ? /^!\[([^\]]+)\]\(([^)\s]+)\)$/u.exec(lines[0]) : null;
+  check(image !== null, `${detail} must be one image line, such as "![Feature](preview.svg)"`);
+  if (image === null) return;
+
+  check(image[1].trim().length > 0, `${detail} must give the image meaningful alternative text`);
+  const source = image[2];
+  const imagePath = resolve(dirname(documentPath), source);
+  const imageRelative = relative(root, imagePath);
+  check(
+    !source.startsWith('/') &&
+      !/^[a-z][a-z0-9+.-]*:/iu.test(source) &&
+      !imageRelative.startsWith('..'),
+    `${detail} must reference the image by a path inside the package`,
+  );
+  check(
+    imageExtensions.has(extname(imagePath).toLowerCase()),
+    `${detail} must reference an SVG or raster image`,
+  );
+  if (!(await exists(imagePath))) {
+    check(false, `${detail} references a missing image: ${source}`);
+    return;
+  }
+  check(
+    (await stat(imagePath)).size <= maxDetailImageBytes,
+    `${imageRelative} must stay under 5 MiB`,
+  );
+  check(packaged(imageRelative), `files must include ${imageRelative}`);
+}
+
 const pkg = await readJson(join(root, 'package.json'));
 check(pkg.name === 'dsh-chat-code-interpreter', 'package name must be dsh-chat-code-interpreter');
 check(pkg.type === 'module', 'package must be an ES module');
@@ -101,10 +172,7 @@ for (const language of ['en', 'zh']) {
     typeof locale.meta?.description === 'string' && locale.meta.description.length > 0,
     `locale/${language}.json meta.description must be set`,
   );
-  check(
-    locale.meta?.detail === undefined,
-    `locale/${language}.json must not declare a detail document (README is the fallback)`,
-  );
+  await checkDetail(language, locale.meta?.detail);
 }
 
 const iconPath = join(root, 'icon.svg');
