@@ -115,12 +115,18 @@ export class InterpreterRuntime {
     await this.#sandbox.dispose();
   }
 
-  /** Remove staging directories left behind by an earlier process. */
-  async sweepStaging(): Promise<void> {
-    const removed = await sweepStaging(this.#stagingRoot, STAGING_STALE_MS, this.#now());
-    if (removed > 0) {
+  /** Remove staging directories and hibernation snapshots left by an earlier process. */
+  async sweepCaches(): Promise<void> {
+    const staging = await sweepStaging(this.#stagingRoot, STAGING_STALE_MS, this.#now());
+    if (staging > 0) {
       this.#logger?.warn(
-        `chat-code-interpreter: removed ${removed} stale staging director${removed === 1 ? 'y' : 'ies'}`,
+        `chat-code-interpreter: removed ${staging} stale staging director${staging === 1 ? 'y' : 'ies'}`,
+      );
+    }
+    const snapshots = await this.#sandbox.sweepSnapshots(this.#now());
+    if (snapshots > 0) {
+      this.#logger?.warn(
+        `chat-code-interpreter: removed ${snapshots} stale hibernation snapshot${snapshots === 1 ? '' : 's'}`,
       );
     }
   }

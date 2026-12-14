@@ -22,8 +22,8 @@ import { createRunPython } from './tool.js';
 export function install(ctx: Context, runtime: InterpreterRuntime): void {
   ctx.tools.register(createRunPython(runtime));
   ctx.effect(() => () => runtime.dispose());
-  void runtime.sweepStaging().catch((error: unknown) => {
-    ctx.logger.warn(`chat-code-interpreter: staging sweep failed: ${messageOf(error)}`);
+  void runtime.sweepCaches().catch((error: unknown) => {
+    ctx.logger.warn(`chat-code-interpreter: cache sweep failed: ${messageOf(error)}`);
   });
 }
 

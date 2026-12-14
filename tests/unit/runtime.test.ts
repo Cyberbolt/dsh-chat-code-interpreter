@@ -66,7 +66,7 @@ describe('InterpreterRuntime', () => {
   });
 
   it('captures prints and forwards the sandbox outcome', async () => {
-    sandbox.outcome = { kind: 'ok', value: 2, fresh: false };
+    sandbox.outcome = { kind: 'ok', value: 2, fresh: false, restored: false };
     sandbox.prints = [{ stream: 'stdout', text: 'hello\n' }];
     const output = await run({ code: 'print("hello")\n1 + 1' });
     expect(output.stdout).toBe('hello\n');
@@ -75,11 +75,23 @@ describe('InterpreterRuntime', () => {
   });
 
   it('passes reset through and reports a fresh session', async () => {
-    sandbox.outcome = { kind: 'ok', value: null, fresh: true };
+    sandbox.outcome = { kind: 'ok', value: null, fresh: true, restored: false };
     const output = await run({ code: '1', reset: true });
     expect(output.reset).toBe(true);
     expect(output.fresh).toBe(true);
     expect(sandbox.feeds[0]?.reset).toBe(true);
+  });
+
+  it('forwards a restored hibernation through the result', async () => {
+    sandbox.outcome = { kind: 'ok', value: 42, fresh: false, restored: true };
+    const output = await run({ code: 'x' });
+    expect(output.restored).toBe(true);
+    expect(output.fresh).toBe(false);
+  });
+
+  it('sweeps staging and hibernation snapshots on activation', async () => {
+    await runtime.sweepCaches();
+    expect(sandbox.sweptSnapshots).toBe(1);
   });
 
   it('rejects a save beyond the draft count before feeding the sandbox', async () => {

@@ -3,20 +3,27 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { RunPythonArgs } from '../../src/contracts.js';
+import { renderRunOutput } from '../../src/render.js';
 import { InterpreterRuntime } from '../../src/runtime.js';
 import { MontySandbox } from '../../src/sandbox.js';
 import { DraftStore } from '../../src/session-drafts.js';
+import { FileSnapshotStore } from '../../src/snapshots.js';
 import { FakeSession, toolCall } from '../helpers.js';
 
 let sandbox: MontySandbox;
 let root: string;
+let snapshotDir: string;
 let runtime: InterpreterRuntime;
 let session: FakeSession;
 let callIndex: number;
 
 beforeAll(async () => {
-  sandbox = new MontySandbox({ maxProcesses: 2 });
   root = await mkdtemp(join(tmpdir(), 'cci-e2e-'));
+  snapshotDir = await mkdtemp(join(tmpdir(), 'cci-e2e-snapshots-'));
+  sandbox = new MontySandbox({
+    maxProcesses: 2,
+    snapshots: new FileSnapshotStore({ root: snapshotDir }),
+  });
   runtime = new InterpreterRuntime({
     sandbox,
     drafts: new DraftStore(),
@@ -29,6 +36,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await runtime.dispose();
   await rm(root, { recursive: true, force: true });
+  await rm(snapshotDir, { recursive: true, force: true });
 });
 
 async function run(args: RunPythonArgs, target = session, signal = new AbortController().signal) {
@@ -81,5 +89,54 @@ describe('interpreter end to end', () => {
     expect(output.ok).toBe(false);
     expect(output.error_type).toBe('ZeroDivisionError');
     expect(output.traceback).toContain('ZeroDivisionError');
+  });
+
+  it('hibernates and restores a session when capacity forces it out', async () => {
+    const hibernationDir = await mkdtemp(join(tmpdir(), 'cci-e2e-hibernate-'));
+    const staging = await mkdtemp(join(tmpdir(), 'cci-e2e-staging-'));
+    const sandboxed = new MontySandbox({
+      maxProcesses: 2,
+      maxLiveSessions: 1,
+      snapshots: new FileSnapshotStore({ root: hibernationDir }),
+    });
+    const localRuntime = new InterpreterRuntime({
+      sandbox: sandboxed,
+      drafts: new DraftStore(),
+      stagingRoot: staging,
+    });
+    const first = new FakeSession('session-hibernate-a');
+    const second = new FakeSession('session-hibernate-b');
+    const runOn = async (target: FakeSession, args: RunPythonArgs) => {
+      const callId = `call-${target.events.length}`;
+      target.push(
+        toolCall(target.events.length, callId, {
+          code: args.code,
+          ...(args.saveAs === undefined ? {} : { save_as: args.saveAs }),
+          ...(args.reset === undefined ? {} : { reset: args.reset }),
+        }),
+      );
+      return await localRuntime.run({
+        args,
+        session: target,
+        callId,
+        signal: new AbortController().signal,
+      });
+    };
+    try {
+      expect((await runOn(first, { code: 'x = 21', saveAs: 'lib' })).saved).toBe('lib');
+      expect((await runOn(second, { code: 'y = 1' })).ok).toBe(true);
+
+      const restored = await runOn(first, { code: 'import lib\nx * 2' });
+      expect(restored.value).toBe('42');
+      expect(restored.restored).toBe(true);
+      expect(restored.fresh).toBe(false);
+      expect(restored.drafts).toEqual(['lib']);
+      const text = renderRunOutput(restored)[0]?.text ?? '';
+      expect(text).toContain('restored from hibernation');
+    } finally {
+      await localRuntime.dispose();
+      await rm(hibernationDir, { recursive: true, force: true });
+      await rm(staging, { recursive: true, force: true });
+    }
   });
 });

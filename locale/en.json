@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Python code interpreter",
-    "description": "Adds run_python to Chat mode: ask the assistant to compute in Python and it runs the snippet in a sandbox, returning the last expression's value and keeping variables for the rest of the conversation. It appears in a new Chat session and does not change other presets. The sandbox has no network, no access to your files, the shell or third-party packages. Modules saved with save_as are rebuilt from the session log before every call into a private /work directory (never your workspace) and are inherited by forks; interpreter variables last only while that interpreter session is alive."
+    "description": "Adds run_python to Chat mode: ask the assistant to compute in Python and it runs the snippet in a sandbox, returning the last expression's value and keeping variables for the rest of the conversation. It appears in a new Chat session and does not change other presets. The sandbox has no network, no access to your files, the shell or third-party packages. Modules saved with save_as are rebuilt from the session log before every call into a private /work directory (never your workspace) and are inherited by forks; interpreter variables survive a capacity eviction through hibernation in the Harness cache, but not a Harness restart, a plugin reload or a fork."
   }
 }

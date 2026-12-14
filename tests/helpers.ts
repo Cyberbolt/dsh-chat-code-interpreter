@@ -71,10 +71,11 @@ export class FakeSession implements EventSource {
 export class FakeSandbox implements SandboxHost {
   readonly feeds: SandboxFeedRequest[] = [];
   readonly staged: Array<ReadonlyMap<string, string>> = [];
-  outcome: SandboxFeedOutcome = { kind: 'ok', value: 42, fresh: false };
+  outcome: SandboxFeedOutcome = { kind: 'ok', value: 42, fresh: false, restored: false };
   prints: Array<{ readonly stream: 'stdout' | 'stderr'; readonly text: string }> = [];
   disposed = false;
   readonly released: string[] = [];
+  sweptSnapshots = 0;
 
   async feed(request: SandboxFeedRequest): Promise<SandboxFeedOutcome> {
     this.feeds.push(request);
@@ -93,6 +94,11 @@ export class FakeSandbox implements SandboxHost {
 
   async dispose(): Promise<void> {
     this.disposed = true;
+  }
+
+  async sweepSnapshots(_now: number): Promise<number> {
+    this.sweptSnapshots += 1;
+    return 0;
   }
 }
 

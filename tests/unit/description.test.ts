@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RUN_PYTHON_DESCRIPTION } from '../../src/description.js';
-import { FEED_LIMIT_SECS, LIMITATIONS_URL } from '../../src/limits.js';
+import { FEED_LIMIT_SECS, LIMITATIONS_URL, MAX_LIVE_SESSIONS } from '../../src/limits.js';
 
 describe('RUN_PYTHON_DESCRIPTION', () => {
   it('states the execution limit, sandbox boundary, drafts and failure policy', () => {
@@ -11,6 +11,13 @@ describe('RUN_PYTHON_DESCRIPTION', () => {
     expect(RUN_PYTHON_DESCRIPTION).toContain('NotImplementedError');
     expect(RUN_PYTHON_DESCRIPTION).toContain('ModuleNotFoundError');
     expect(RUN_PYTHON_DESCRIPTION).toContain('reset: true');
+  });
+
+  it('states the interpreter pool cap and hibernation behaviour', () => {
+    expect(RUN_PYTHON_DESCRIPTION).toContain(String(MAX_LIVE_SESSIONS));
+    expect(RUN_PYTHON_DESCRIPTION).toContain('hibernated');
+    expect(RUN_PYTHON_DESCRIPTION).toContain('restore can fail');
+    expect(RUN_PYTHON_DESCRIPTION).toContain('a fork');
   });
 
   it('stays small enough to load on every chat request', () => {

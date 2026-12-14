@@ -55,6 +55,7 @@ const OUTPUT_SCHEMA: JsonSchemaNode = {
     saved: { type: 'string' },
     reset: { type: 'boolean' },
     fresh: { type: 'boolean' },
+    restored: { type: 'boolean' },
   },
   required: [
     'ok',
@@ -68,6 +69,7 @@ const OUTPUT_SCHEMA: JsonSchemaNode = {
     'saved',
     'reset',
     'fresh',
+    'restored',
   ],
 };
 

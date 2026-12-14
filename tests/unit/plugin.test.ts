@@ -68,6 +68,7 @@ function fakeRuntime(): FakeRuntime {
           saved: '',
           reset: false,
           fresh: false,
+          restored: false,
         };
       },
       release: async (sessionId: string) => {
@@ -76,7 +77,7 @@ function fakeRuntime(): FakeRuntime {
       dispose: async () => {
         state.disposed = true;
       },
-      sweepStaging: async () => {
+      sweepCaches: async () => {
         state.swept = true;
       },
     } as unknown as InterpreterRuntime,

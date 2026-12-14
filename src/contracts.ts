@@ -38,8 +38,10 @@ export interface RunPythonOutput {
   readonly saved: string;
   /** Whether this call explicitly replaced the interpreter session. */
   readonly reset: boolean;
-  /** Whether a previously usable session had been lost before this run. */
+  /** Whether a previously usable session was lost before this run. */
   readonly fresh: boolean;
+  /** Whether a hibernated interpreter session was restored before this run. */
+  readonly restored: boolean;
 }
 
 /** Output streams reported by the sandbox print callback. */
@@ -82,6 +84,8 @@ export type SandboxFeedOutcome =
       readonly value: unknown;
       /** Whether a new interpreter session replaced a previously usable one. */
       readonly fresh: boolean;
+      /** Whether a hibernated interpreter session was restored before this feed. */
+      readonly restored: boolean;
     }
   | {
       readonly kind: 'python-error';
@@ -93,6 +97,8 @@ export type SandboxFeedOutcome =
       readonly hint: string;
       /** Whether a new interpreter session replaced a previously usable one. */
       readonly fresh: boolean;
+      /** Whether a hibernated interpreter session was restored before this feed. */
+      readonly restored: boolean;
     };
 
 /** Sandbox capacity or lifecycle failure, distinct from a Python exception. */
@@ -118,6 +124,12 @@ export interface SandboxHost {
   release(sessionId: string): Promise<void>;
   /** Close every interpreter session and the worker pool. */
   dispose(): Promise<void>;
+  /**
+   * Remove hibernation snapshots and temporary files older than their limits.
+   * @param now - current epoch milliseconds.
+   * @returns the number of files removed.
+   */
+  sweepSnapshots(now: number): Promise<number>;
 }
 
 /** Structural view of the session events the draft fold needs. */

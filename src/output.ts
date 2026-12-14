@@ -39,6 +39,7 @@ export function buildOutput(input: BuildOutputInput): RunPythonOutput {
     drafts,
     saved,
     reset,
+    restored: input.outcome.restored,
   };
   if (input.outcome.kind === 'ok') {
     return {

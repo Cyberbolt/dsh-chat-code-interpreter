@@ -39,6 +39,9 @@ export function renderRunOutput(value: unknown): Array<{ type: 'text'; text: str
   if (value.fresh && !value.reset) {
     parts.push('(A fresh interpreter session was started; earlier variables are gone.)');
   }
+  if (value.restored && !value.reset) {
+    parts.push('(The interpreter was restored from hibernation; earlier variables are back.)');
+  }
   if (value.drafts.length > 0) parts.push(`Drafts: ${value.drafts.join(', ')}`);
   if (value.saved.length > 0) {
     parts.push(
@@ -66,7 +69,9 @@ function isOutput(value: unknown): value is RunPythonOutput {
     record['drafts'].every((name) => typeof name === 'string') &&
     typeof record['saved'] === 'string' &&
     typeof record['reset'] === 'boolean' &&
-    typeof record['fresh'] === 'boolean'
+    typeof record['fresh'] === 'boolean' &&
+    // Results stored before hibernation existed lack this field; render them.
+    (record['restored'] === undefined || typeof record['restored'] === 'boolean')
   );
 }
 

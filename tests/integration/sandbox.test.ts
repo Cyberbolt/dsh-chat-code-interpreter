@@ -1,23 +1,27 @@
 import { Buffer } from 'node:buffer';
 import { existsSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, afterEach, describe, expect, it } from 'vitest';
 import type { SandboxFeedOutcome } from '../../src/contracts.js';
 import { MontySandbox } from '../../src/sandbox.js';
+import { FileSnapshotStore } from '../../src/snapshots.js';
 
 let sandbox: MontySandbox;
 let workspace: string;
+let snapshotDir: string;
 
 beforeAll(async () => {
-  sandbox = new MontySandbox();
   workspace = await mkdtemp(join(tmpdir(), 'cci-sandbox-'));
+  snapshotDir = await mkdtemp(join(tmpdir(), 'cci-sandbox-snapshots-'));
+  sandbox = new MontySandbox({ snapshots: new FileSnapshotStore({ root: snapshotDir }) });
 });
 
 afterAll(async () => {
   await sandbox.dispose();
   await rm(workspace, { recursive: true, force: true });
+  await rm(snapshotDir, { recursive: true, force: true });
 });
 
 interface FeedOptions {
@@ -25,16 +29,23 @@ interface FeedOptions {
   readonly staging?: string;
 }
 
-async function feed(
+interface FeedResult {
+  readonly outcome: SandboxFeedOutcome;
+  readonly prints: string[];
+}
+
+async function feedOn(
+  box: MontySandbox,
+  stagingDir: string,
   sessionId: string,
   code: string,
   options: FeedOptions = {},
-): Promise<{ outcome: SandboxFeedOutcome; prints: string[] }> {
+): Promise<FeedResult> {
   const prints: string[] = [];
-  const outcome = await sandbox.feed({
+  const outcome = await box.feed({
     sessionId,
     code,
-    stagingDir: options.staging ?? workspace,
+    stagingDir,
     reset: options.reset ?? false,
     signal: new AbortController().signal,
     onPrint: (_stream, text) => prints.push(text),
@@ -42,14 +53,32 @@ async function feed(
   return { outcome, prints };
 }
 
+async function valueOn(
+  box: MontySandbox,
+  stagingDir: string,
+  sessionId: string,
+  code: string,
+  options: FeedOptions = {},
+): Promise<unknown> {
+  const { outcome } = await feedOn(box, stagingDir, sessionId, code, options);
+  if (outcome.kind !== 'ok') throw new Error(`expected a value, got ${outcome.errorType}`);
+  return outcome.value;
+}
+
+async function feed(
+  sessionId: string,
+  code: string,
+  options: FeedOptions = {},
+): Promise<FeedResult> {
+  return await feedOn(sandbox, options.staging ?? workspace, sessionId, code, options);
+}
+
 async function okValue(
   sessionId: string,
   code: string,
   options: FeedOptions = {},
 ): Promise<unknown> {
-  const { outcome } = await feed(sessionId, code, options);
-  if (outcome.kind !== 'ok') throw new Error(`expected a value, got ${outcome.errorType}`);
-  return outcome.value;
+  return await valueOn(sandbox, options.staging ?? workspace, sessionId, code, options);
 }
 
 describe('MontySandbox', () => {
@@ -124,7 +153,11 @@ describe('MontySandbox', () => {
   });
 
   it('enforces the feed time limit without losing variables', async () => {
-    const limited = new MontySandbox({ feedLimitSecs: 1, maxProcesses: 1 });
+    const limited = new MontySandbox({
+      feedLimitSecs: 1,
+      maxProcesses: 1,
+      snapshots: new FileSnapshotStore({ root: snapshotDir }),
+    });
     try {
       const print: string[] = [];
       const run = async (code: string) =>
@@ -165,5 +198,160 @@ describe('MontySandbox', () => {
         onPrint: () => {},
       }),
     ).rejects.toThrow(/shutting down/u);
+  });
+});
+
+describe('hibernation', () => {
+  let root: string;
+  let scratch: string;
+  let store: FileSnapshotStore;
+  let box: MontySandbox;
+  let warnings: string[];
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'cci-hibernate-'));
+    scratch = await mkdtemp(join(tmpdir(), 'cci-hibernate-work-'));
+    store = new FileSnapshotStore({ root });
+    warnings = [];
+    box = new MontySandbox({
+      snapshots: store,
+      maxLiveSessions: 1,
+      maxProcesses: 2,
+      logger: { warn: (message) => warnings.push(message) },
+    });
+  });
+
+  afterEach(async () => {
+    await box.dispose();
+    await rm(root, { recursive: true, force: true });
+    await rm(scratch, { recursive: true, force: true });
+  });
+
+  it('restores variables after a capacity eviction', async () => {
+    expect(await valueOn(box, scratch, 'a', 'def double(n):\n    return n * 2\nx = 21\nx')).toBe(
+      21,
+    );
+    expect(await valueOn(box, scratch, 'b', 'y = 1\ny')).toBe(1);
+
+    const outcome = await feedOn(box, scratch, 'a', 'double(x)');
+    expect(outcome.outcome).toMatchObject({ kind: 'ok', value: 42, fresh: false, restored: true });
+    expect(warnings.some((message) => message.includes('hibernated'))).toBe(true);
+  });
+
+  it('starts fresh after an explicit reset instead of restoring', async () => {
+    await valueOn(box, scratch, 'a', 'x = 21');
+    await valueOn(box, scratch, 'b', 'y = 1');
+
+    const outcome = await feedOn(box, scratch, 'a', 'x', { reset: true });
+    expect(outcome.outcome).toMatchObject({
+      kind: 'python-error',
+      errorType: 'NameError',
+      restored: false,
+    });
+    expect(await store.read('a')).toEqual({ kind: 'none' });
+  });
+
+  it('falls back to a fresh interpreter when the snapshot is corrupt', async () => {
+    await valueOn(box, scratch, 'a', 'x = 21');
+    await valueOn(box, scratch, 'b', 'y = 1');
+    const name = (await readdir(root))[0];
+    if (name === undefined) throw new Error('expected a hibernation snapshot');
+    const path = join(root, name);
+    const file = await readFile(path);
+    const last = file.length - 1;
+    file[last] = (file[last] ?? 0) ^ 0xff;
+    await writeFile(path, file);
+
+    const outcome = await feedOn(box, scratch, 'a', '2 + 2');
+    expect(outcome.outcome).toMatchObject({ kind: 'ok', value: 4, fresh: true, restored: false });
+  });
+
+  it('drops a state larger than the per-session snapshot limit', async () => {
+    const limitedRoot = await mkdtemp(join(tmpdir(), 'cci-hibernate-tiny-'));
+    const limited = new MontySandbox({
+      snapshots: new FileSnapshotStore({ root: limitedRoot, maxBytes: 200_000 }),
+      maxLiveSessions: 1,
+      maxProcesses: 2,
+      logger: { warn: (message) => warnings.push(message) },
+    });
+    try {
+      const stored = await feedOn(limited, scratch, 'large', "blob = 'a' * 300_000\nlen(blob)");
+      expect(stored.outcome).toMatchObject({ kind: 'ok', value: 300_000 });
+      await valueOn(limited, scratch, 'small', '1 + 1');
+
+      const outcome = await feedOn(limited, scratch, 'large', 'blob');
+      expect(outcome.outcome).toMatchObject({
+        kind: 'python-error',
+        errorType: 'NameError',
+        fresh: true,
+        restored: false,
+      });
+      expect(warnings.some((message) => message.includes('could not hibernate'))).toBe(true);
+    } finally {
+      await limited.dispose();
+      await rm(limitedRoot, { recursive: true, force: true });
+    }
+  });
+
+  it('removes its snapshots when the plugin tears down', async () => {
+    await valueOn(box, scratch, 'a', 'x = 21');
+    await valueOn(box, scratch, 'b', 'y = 1');
+    expect((await readdir(root)).length).toBeGreaterThan(0);
+
+    await box.dispose();
+    expect(await readdir(root)).toEqual([]);
+  });
+
+  it('keeps variables under the default four-warm-interpreter policy', async () => {
+    const defaultRoot = await mkdtemp(join(tmpdir(), 'cci-hibernate-default-'));
+    const defaultScratch = await mkdtemp(join(tmpdir(), 'cci-hibernate-default-work-'));
+    const standard = new MontySandbox({ snapshots: new FileSnapshotStore({ root: defaultRoot }) });
+    try {
+      for (let index = 1; index <= 6; index += 1) {
+        expect(
+          await valueOn(
+            standard,
+            defaultScratch,
+            `chat-${index}`,
+            `v${index} = ${index}\nv${index}`,
+          ),
+        ).toBe(index);
+      }
+      const first = await feedOn(standard, defaultScratch, 'chat-1', 'v1');
+      expect(first.outcome).toMatchObject({ kind: 'ok', value: 1, restored: true, fresh: false });
+      const second = await feedOn(standard, defaultScratch, 'chat-2', 'v2');
+      expect(second.outcome).toMatchObject({ kind: 'ok', value: 2, restored: true, fresh: false });
+    } finally {
+      await standard.dispose();
+      await rm(defaultRoot, { recursive: true, force: true });
+      await rm(defaultScratch, { recursive: true, force: true });
+    }
+  });
+
+  it('reports a snapshot dropped by the cache total quota', async () => {
+    const quotaRoot = await mkdtemp(join(tmpdir(), 'cci-hibernate-quota-'));
+    const quota = new MontySandbox({
+      snapshots: new FileSnapshotStore({ root: quotaRoot, maxTotalBytes: 2_000 }),
+      maxLiveSessions: 1,
+      maxProcesses: 2,
+      logger: { warn: (message) => warnings.push(message) },
+    });
+    try {
+      expect(await valueOn(quota, scratch, 'a', "x = 'a' * 5000\nlen(x)")).toBe(5_000);
+      await valueOn(quota, scratch, 'b', 'y = 1');
+      await valueOn(quota, scratch, 'c', 'z = 2');
+
+      const outcome = await feedOn(quota, scratch, 'a', 'x');
+      expect(outcome.outcome).toMatchObject({
+        kind: 'python-error',
+        errorType: 'NameError',
+        fresh: true,
+        restored: false,
+      });
+      expect(warnings.some((message) => message.includes('disappeared'))).toBe(true);
+    } finally {
+      await quota.dispose();
+      await rm(quotaRoot, { recursive: true, force: true });
+    }
   });
 });

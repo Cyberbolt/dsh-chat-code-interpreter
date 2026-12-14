@@ -15,6 +15,7 @@ function output(overrides: Partial<RunPythonOutput> = {}): RunPythonOutput {
     saved: '',
     reset: false,
     fresh: false,
+    restored: false,
     ...overrides,
   };
 }
@@ -73,6 +74,21 @@ describe('renderRunOutput', () => {
     expect(renderRunOutput(output({ fresh: true, reset: true }))[0]?.text).not.toContain(
       'fresh interpreter session',
     );
+  });
+
+  it('notes a restored hibernation but not an explicit reset', () => {
+    expect(renderRunOutput(output({ restored: true }))[0]?.text).toContain(
+      'restored from hibernation',
+    );
+    expect(renderRunOutput(output({ restored: true, reset: true }))[0]?.text).not.toContain(
+      'restored from hibernation',
+    );
+  });
+
+  it('renders a result stored before hibernation existed', () => {
+    const legacy: Record<string, unknown> = { ...output({ value: '1' }) };
+    delete legacy['restored'];
+    expect(renderRunOutput(legacy)[0]?.text).toBe('=> 1');
   });
 
   it('describes a new module as recorded', () => {

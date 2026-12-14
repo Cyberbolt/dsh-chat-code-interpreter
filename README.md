@@ -13,15 +13,15 @@ unchanged.
 `run_python` evaluates a snippet in a Monty worker and returns the value of its
 trailing expression plus captured `print` output.
 
-| Capability      | Behaviour                                                                                                                                                                              |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Persistence     | Variables, functions and imports survive across calls in one session. `reset: true` starts a fresh session.                                                                            |
-| Files           | A private scratch directory mounted at `/work` (also the working directory). It is rebuilt before every call from modules saved with `save_as`; direct writes last only for that call. |
-| Execution limit | 30 seconds per call. A timeout fails the call but keeps the session and its variables.                                                                                                 |
-| Memory          | 256 MB per session, 5 seconds of cumulative sandbox sleep.                                                                                                                             |
-| Isolation       | No network, no host files, no environment variables, no shell, no third-party packages, no FFI.                                                                                        |
-| Failures        | Python exceptions are tool results with a traceback; the turn continues. Only interpreter infrastructure failures fail the tool call.                                                  |
-| Values          | Printed in Python-like form: tuples keep `(...)`, sets `{...}`, large ints stay unquoted.                                                                                              |
+| Capability      | Behaviour                                                                                                                                                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Persistence     | Variables, functions and imports survive across calls in one session. When a fifth session needs an interpreter, the least recently used idle one hibernates to the Harness cache and is restored on its next call. `reset: true` starts a fresh session. |
+| Files           | A private scratch directory mounted at `/work` (also the working directory). It is rebuilt before every call from modules saved with `save_as`; direct writes last only for that call.                                                                    |
+| Execution limit | 30 seconds per call. A timeout fails the call but keeps the session and its variables.                                                                                                                                                                    |
+| Memory          | 256 MB per session, 5 seconds of cumulative sandbox sleep.                                                                                                                                                                                                |
+| Isolation       | No network, no host files, no environment variables, no shell, no third-party packages, no FFI.                                                                                                                                                           |
+| Failures        | Python exceptions are tool results with a traceback; the turn continues. Only interpreter infrastructure failures fail the tool call.                                                                                                                     |
+| Values          | Printed in Python-like form: tuples keep `(...)`, sets `{...}`, large ints stay unquoted.                                                                                                                                                                 |
 
 Monty implements a **subset of CPython 3.15**: supported constructs behave like
 3.15, unsupported ones raise `NotImplementedError`, missing modules raise
@@ -46,14 +46,35 @@ plugin folds committed `tool/call` events. Consequently:
 - a resumed session rebuilds its drafts after a restart;
 - compaction and the tool-result pruner never touch `tool/call`, so drafts stay
   exact;
-- nothing is written to the workspace, and removing the plugin leaves no
-  session data behind.
+- nothing is written to the workspace; the only hidden state is the
+  hibernation snapshot described below.
 
 A module is imported once per Monty session. After saving a new version, use
 `reset: true` or `exec(open('/work/<name>.py').read())`; `reset` discards
 variables, drafts remain. Re-saving an existing name updates the draft for
 later calls and says so in the result; an import already executed in this
 session keeps its earlier version.
+
+### Hibernation
+
+A chat session keeps one interpreter alive. Because several chats can run at
+once, at most four interpreters stay warm: when a fifth session needs one, the
+least recently used idle interpreter is serialized to an opaque Monty dump
+under `$DSH_HOME/cache/dsh-chat-code-interpreter/snapshots/` and its worker is
+closed. The next call in that session restores the dump before running, so
+variables, imports and definitions come back; the result carries
+`restored: true` and the model sees a one-line note.
+
+- The dump is version-pinned opaque bytes. A dump that is corrupt, expired,
+  larger than 64 MiB, written by an earlier Harness process, or rejected by
+  Monty (for example after an upgrade) is deleted, and the call starts a fresh
+  interpreter instead: `fresh: true`, variables gone, drafts still applied.
+- Snapshots are capped at 64 MiB per session and 256 MiB in total (oldest
+  pruned); files older than seven days, and abandoned temporary files, are
+  swept when the plugin activates.
+- Hibernation is process-local: a Harness restart, a plugin reload and a fork
+  never inherit variables. Save anything that must outlive the process with
+  `save_as`.
 
 ## Install
 
@@ -113,6 +134,7 @@ Source layout:
 | `src/tool.ts`           | `run_python` definition, argument validation, agent cleanup     |
 | `src/runtime.ts`        | One call: fold drafts, stage them, feed, assemble the result    |
 | `src/sandbox.ts`        | Monty pool, per-session REPL, LRU, cancellation, crashes        |
+| `src/snapshots.ts`      | Hibernation snapshots: format, quotas, validation, sweep        |
 | `src/drafts.ts`         | Deterministic `tool/call` fold and draft limits                 |
 | `src/session-drafts.ts` | Incremental fold cursor per session                             |
 | `src/staging.ts`        | Per-call scratch directories and cleanup                        |
@@ -133,14 +155,29 @@ modules and no network. The overlay discards sandbox writes at the end of each
 feed, so only `save_as` (a module name chosen by the model, a path generated by
 the plugin) leaves a trace — in the session log, not on disk.
 
+Hibernation is the only interpreter state written outside the session log: an
+opaque Monty dump under the Harness cache, never the workspace. Snapshot files
+are `0600` inside a `0700` directory and carry a format version, a size, a
+SHA-256 checksum and the writing process identity; they are deleted when the
+session is released or the plugin unloads, and leftovers from a killed process
+are rejected and swept after seven days. A checksum proves integrity, not
+authenticity: the cache belongs to the same user as the plugin.
+
 The staging directory lives under `$DSH_HOME/cache/dsh-chat-code-interpreter/`
 and is deleted after every call; stale directories from a crashed process are
 removed when the plugin activates.
 
 ## Limits and known behaviour
 
-- One live interpreter per chat session, least-recently-used sessions beyond
-  four are closed (their variables are lost, drafts are not).
+- One interpreter per chat session; four stay warm. Beyond that, the least
+  recently used idle interpreter hibernates, and its variables come back on the
+  next call. Only idle interpreters hibernate, so several sessions calling at
+  once can keep up to six alive (the worker-pool cap); the four-session figure
+  bounds warm sessions, not concurrent calls.
+- Hibernation is best effort: a snapshot is dropped, losing that session's
+  variables, when the state exceeds 64 MiB, the dump fails or times out, the
+  file is older than seven days, or the writing process or Monty version
+  differs. The next call then reports `fresh: true`; drafts are unaffected.
 - Reloading the plugin (HMR) also resets interpreter variables but not drafts.
 - At most 32 draft modules and 1 MB of draft source per session; code is capped
   at 128 KB per call.
@@ -152,8 +189,8 @@ removed when the plugin activates.
 
 Remove the bundle from **Plugins**. The Chat preset falls back to the shipped
 definition, no session events were added, and the only residual files are
-staging directories under the Harness cache (removed on the next activation or
-deletable at any time).
+staging directories and expired hibernation snapshots under the Harness cache
+(removed on the next activation or deletable at any time).
 
 ## License
 

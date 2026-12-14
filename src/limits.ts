@@ -36,8 +36,23 @@ export const MAX_PROCESSES = 6;
 /** Seconds a checkout waits for a free worker before failing. */
 export const CHECKOUT_TIMEOUT_SECS = 20;
 
-/** Live interpreter sessions kept at once; the least recently used one is closed beyond this. */
+/** Live interpreter sessions kept warm at once; beyond this the least recently used idle one hibernates. */
 export const MAX_LIVE_SESSIONS = 4;
+
+/** Largest hibernation snapshot written for one session, in bytes. */
+export const MAX_SNAPSHOT_BYTES = 67_108_864;
+
+/** Total bytes of hibernation snapshots kept in the cache, across sessions. */
+export const MAX_SNAPSHOT_TOTAL_BYTES = 268_435_456;
+
+/** Age at which an unclaimed hibernation snapshot is swept, in milliseconds. */
+export const SNAPSHOT_TTL_MS = 604_800_000;
+
+/** Age at which an abandoned temporary snapshot write is swept, in milliseconds. */
+export const SNAPSHOT_TMP_STALE_MS = 3_600_000;
+
+/** Bound on taking one session's dump before hibernation is abandoned, in milliseconds. */
+export const SNAPSHOT_DUMP_TIMEOUT_MS = 5_000;
 
 /** Cooperative tool deadline exposed to the tool-call timeout policy. */
 export const TOOL_TIMEOUT_MS = 45_000;
