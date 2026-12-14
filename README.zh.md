@@ -1,8 +1,14 @@
+<p align="center"><img src="https://raw.githubusercontent.com/Cyberbolt/dsh-chat-code-interpreter/main/icon.svg" width="96" height="96" alt="聊天模式代码解释器图标"></p>
+
 # dsh-chat-code-interpreter
 
-[English](README.md) · 简体中文
+[English](https://github.com/Cyberbolt/dsh-chat-code-interpreter/blob/main/README.md) · **简体中文**
 
-[![DSH 0.3.0-rc.1+](https://img.shields.io/badge/DSH-0.3.0--rc.1%2B-blue)](#安装)
+[![npm](https://img.shields.io/npm/v/dsh-chat-code-interpreter?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-chat-code-interpreter)
+[![downloads](https://img.shields.io/npm/dt/dsh-chat-code-interpreter?logo=npm&label=downloads)](https://www.npmjs.com/package/dsh-chat-code-interpreter)
+[![license](https://img.shields.io/badge/license-MIT-2ea44f)](https://github.com/Cyberbolt/dsh-chat-code-interpreter/blob/main/LICENSE)
+[![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.1%2B-4f7df3)](https://github.com/Cyberbolt/dsh-chat-code-interpreter/blob/main/README.zh.md#安装)
+[![stars](https://img.shields.io/github/stars/Cyberbolt/dsh-chat-code-interpreter?style=flat&logo=github&label=stars)](https://github.com/Cyberbolt/dsh-chat-code-interpreter)
 
 专为 **DeepSeek Harness 聊天模式** 打造的 Python 沙箱：让聊天模式支持 Python 调用，可以做精确算术运算、
 日期计算、统计、格式转换和算法验证等。

@@ -1,8 +1,14 @@
+<p align="center"><img src="https://raw.githubusercontent.com/Cyberbolt/dsh-chat-code-interpreter/main/icon.svg" width="96" height="96" alt="Chat mode code interpreter icon"></p>
+
 # dsh-chat-code-interpreter
 
-English · [简体中文](README.zh.md)
+**English** · [简体中文](https://github.com/Cyberbolt/dsh-chat-code-interpreter/blob/main/README.zh.md)
 
-[![DSH 0.3.0-rc.1+](https://img.shields.io/badge/DSH-0.3.0--rc.1%2B-blue)](#install)
+[![npm](https://img.shields.io/npm/v/dsh-chat-code-interpreter?logo=npm&label=npm)](https://www.npmjs.com/package/dsh-chat-code-interpreter)
+[![downloads](https://img.shields.io/npm/dt/dsh-chat-code-interpreter?logo=npm&label=downloads)](https://www.npmjs.com/package/dsh-chat-code-interpreter)
+[![license](https://img.shields.io/badge/license-MIT-2ea44f)](https://github.com/Cyberbolt/dsh-chat-code-interpreter/blob/main/LICENSE)
+[![DSH](https://img.shields.io/badge/DSH-0.3.0--rc.1%2B-4f7df3)](https://github.com/Cyberbolt/dsh-chat-code-interpreter#install)
+[![stars](https://img.shields.io/github/stars/Cyberbolt/dsh-chat-code-interpreter?style=flat&logo=github&label=stars)](https://github.com/Cyberbolt/dsh-chat-code-interpreter)
 
 A Python sandbox built for **DeepSeek Harness Chat mode** that lets Chat call Python for exact
 arithmetic, date math, statistics, format conversion, algorithm checks and more.
