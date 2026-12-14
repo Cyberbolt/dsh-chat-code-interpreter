@@ -33,6 +33,38 @@ construct and points at <https://pydantic.dev/docs/monty/limitations/> for the c
 No separate SKILL is mounted: the chat preset has no skill tool, and the whole contract fits
 in the description.
 
+## Conversation card (browser half)
+
+The Web and Desktop transcripts do not show the generic JSON row: `client/client.js`
+registers a card for the `run_python` wire name in the keyed `tool.call.toolview` slot.
+
+- **Two rows, one package.** The Chat preset row installs the tool. A second, profile-level
+  row (`chat-code-interpreter-ui`, `installTool: false`) exists only because the Web client
+  discovers `dsh.client` browser halves from package-level Loader entries, while the preset's
+  rows live in a detached preset tree. `src/index.ts` returns early for that row, so
+  `run_python` stays Chat-only. Removing the row makes the card disappear; the tool keeps
+  working.
+- **No bundler, no Harness imports.** The browser half is a hand-written
+  `window.__ModuleLoader__.load({ id, factory })` artifact that requests only `react` from
+  the module table. It never loads a `@deepseek-ai/*` client package: the markup, row metrics
+  and colors are reproduced from the host primitives and the theme tokens.
+- **Built from the log, not from a new event.** The card reads the call arguments
+  (`PartialArguments`, which also yields the streaming source while the model is still
+  writing) and the recorded result text. `parseOutput()` recognizes the envelope
+  `src/tool/render.ts` emits — including the pre-0.3 layout — so sessions recorded before
+  this release get the same card without re-running anything.
+- **Own Python highlighter.** A small linear tokenizer colors comments, strings, numbers,
+  keywords, constants, `def`/`class` names, decorators and operators. Token colors are the
+  theme's `--shiki-token-*` custom properties (light values on `:root`, dark overrides on the
+  body), so highlighted source matches the markdown code blocks; every rule falls back to
+  `--dsw-alias-*` tokens, and the file contains no literal color.
+- **Fail-soft.** `apply` and the render model catch their own errors: a missing slot or an
+  unexpected Host shape leaves the generic row in place instead of blanking the transcript.
+- **Verification.** `tests/unit/client/card.test.ts` evaluates the shipped file with a React
+  stub and the real renderer's output, covering preparing, dispatched, success, tool failure,
+  Python failure, old-format and window-truncated calls. Live checks read the slot occupant
+  through `cordis_inspect`.
+
 ## Drafts
 
 `save_as` turns a call's source into a module for later calls:

@@ -19,15 +19,17 @@ Harness change into a reviewed adaptation instead of a silent failure.
 
 ## What the plugin uses from the Harness
 
-| Harness surface                                               | Used by                                              | Mirrored in            | Verified by                                                        |
-| ------------------------------------------------------------- | ---------------------------------------------------- | ---------------------- | ------------------------------------------------------------------ |
-| `ctx.tools.register(tool)` and the `ToolDefinition` shape     | `src/plugin.ts`, `src/tool/tool.ts`                  | `src/dsh/contracts.ts` | `tests/compat/contracts.test-d.ts`, `tests/compat/host.test.ts`    |
-| Tool parameter/output JSON Schema                             | `src/tool/schema.ts`                                 | `src/dsh/contracts.ts` | `tests/compat/host.test.ts` (the Host validator must accept it)    |
-| `ToolRunContext` (`signal`, `callId`, `agent`)                | `src/tool/tool.ts`                                   | `src/dsh/contracts.ts` | type assertions                                                    |
-| `Agent.session`, `Agent.ctx.effect`                           | `src/tool/tool.ts`                                   | `src/dsh/contracts.ts` | type assertions                                                    |
-| Session log (`seq`, `readEvents`) and the `tool/call` payload | `src/drafts/`                                        | `src/dsh/contracts.ts` | type assertions, malformed-event tests                             |
-| The shipped Chat preset (`preset-chat`)                       | `cordis.patch.yml`                                   | restated file          | `pnpm check:preset`, `pnpm sync:preset --check`, the weekly canary |
-| `$DSH_HOME/cache` path resolution                             | `src/runtime/staging.ts`, `src/sandbox/snapshots.ts` | `src/dsh/paths.ts`     | `tests/compat/host.test.ts` compares it with the Host helper       |
+| Harness surface                                                            | Used by                                              | Mirrored in                     | Verified by                                                                         |
+| -------------------------------------------------------------------------- | ---------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------- |
+| `ctx.tools.register(tool)` and the `ToolDefinition` shape                  | `src/plugin.ts`, `src/tool/tool.ts`                  | `src/dsh/contracts.ts`          | `tests/compat/contracts.test-d.ts`, `tests/compat/host.test.ts`                     |
+| Tool parameter/output JSON Schema                                          | `src/tool/schema.ts`                                 | `src/dsh/contracts.ts`          | `tests/compat/host.test.ts` (the Host validator must accept it)                     |
+| `ToolRunContext` (`signal`, `callId`, `agent`)                             | `src/tool/tool.ts`                                   | `src/dsh/contracts.ts`          | type assertions                                                                     |
+| `Agent.session`, `Agent.ctx.effect`                                        | `src/tool/tool.ts`                                   | `src/dsh/contracts.ts`          | type assertions                                                                     |
+| Session log (`seq`, `readEvents`) and the `tool/call` payload              | `src/drafts/`                                        | `src/dsh/contracts.ts`          | type assertions, malformed-event tests                                              |
+| The shipped Chat preset (`preset-chat`)                                    | `cordis.patch.yml`                                   | restated file                   | `pnpm check:preset`, `pnpm sync:preset --check`, the weekly canary                  |
+| `$DSH_HOME/cache` path resolution                                          | `src/runtime/staging.ts`, `src/sandbox/snapshots.ts` | `src/dsh/paths.ts`              | `tests/compat/host.test.ts` compares it with the Host helper                        |
+| The keyed `tool.call.toolview` slot and the `dsh.client` manifest          | `client/client.js`, `package.json`                   | not mirrored (browser artifact) | `tests/unit/client/card.test.ts`, `scripts/check-package.mjs`, live slot inspection |
+| Client locale service and the theme's `--shiki-*` / `--dsw-alias-*` tokens | `client/client.js`                                   | not mirrored (browser artifact) | card tests, and every rule falls back to a token so a rename only changes looks     |
 
 Keeping these mirrors local also makes the published `.d.ts` files self-contained: they no
 longer import packages that only exist inside a Harness installation.
@@ -46,6 +48,11 @@ The plugin never hard-fails Chat mode because of a Host change:
   and ordinary calls still work. The type assertions catch the change before release.
 - **Cache paths**: the cache is derived data, so a changed `$DSH_HOME` rule at worst strands a
   stale staging directory or hibernation snapshot under the old location.
+- **Conversation card**: the card is a client plugin registered in the keyed
+  `tool.call.toolview` slot. If a future Harness stops dispatching `run_python` there or
+  changes the owner props, the registration simply goes unused and the generic row renders;
+  the tool keeps working. Renamed theme tokens degrade the appearance (every rule carries a
+  fallback), never the rendering.
 
 ## Verification
 
@@ -75,7 +82,10 @@ The plugin never hard-fails Chat mode because of a Host change:
 3. Fix `src/dsh/contracts.ts` (and `src/dsh/paths.ts`) plus the call sites the compiler points
    at. Keep the mirror as narrow as the plugin's usage; extra Host fields do not need mirroring.
 4. Run `pnpm sync:preset` when the Chat preset changed, then `pnpm check:preset`.
-5. Update this document, the README version line, and release the plugin. Raise
+5. Re-check the browser half's contracts: the slot catalog (`cordis_inspect` client `Slots`),
+   the `dsh.client` manifest fields, and the `--shiki-*` palette. Update `client/client.js`
+   and its offline test when they move.
+6. Update this document, the README version line, and release the plugin. Raise
    `engines.dsh`'s floor only when a newer release becomes a deliberate new minimum; otherwise
    keep the floor and stay compatible with older Harnesses.
 

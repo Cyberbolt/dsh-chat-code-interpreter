@@ -8,6 +8,7 @@ import type {
 import type { InterpretRequest } from '../../src/runtime/runtime.js';
 import type { InterpreterRuntime } from '../../src/runtime/runtime.js';
 import { activate, install } from '../../src/plugin.js';
+import { apply } from '../../src/index.js';
 import { FakeSession } from '../helpers.js';
 
 interface FakeContext {
@@ -206,5 +207,28 @@ describe('activate', () => {
     } as unknown as DshContext;
     expect(() => activate(ctx)).not.toThrow();
     expect(errors.join('\n')).toMatch(/activation failed: registry rejected/u);
+  });
+});
+
+describe('apply', () => {
+  it('stays inert on the profile row that only carries the browser half', () => {
+    const fake = fakeContext();
+    apply(fake.ctx, { installTool: false });
+    expect(fake.registered).toHaveLength(0);
+    expect(fake.effects).toHaveLength(0);
+  });
+
+  it('installs the tool for missing, empty, or tool-enabled row configs', () => {
+    const configs: unknown[] = [undefined, {}, { installTool: true }, null, 'unexpected'];
+    for (const config of configs) {
+      const errors: string[] = [];
+      const ctx = {
+        tools: {},
+        effect: () => {},
+        logger: { warn: () => {}, error: (message: string) => errors.push(message) },
+      } as unknown as DshContext;
+      expect(() => apply(ctx, config)).not.toThrow();
+      expect(errors.join('\n')).toMatch(/ctx\.tools\.register/u);
+    }
   });
 });

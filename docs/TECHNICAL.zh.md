@@ -27,6 +27,32 @@ Monty 实现的是 **CPython 3.15 的子集**：支持的构造与 3.15 一致�
 <https://pydantic.dev/docs/monty/limitations/> 获取最新清单。聊天模式没有 skill 工具，
 契约全部放在描述里，因此不额外挂载 SKILL。
 
+## 会话卡片（浏览器半）
+
+Web 与 Desktop 的对话记录不显示通用 JSON 行：`client/client.js` 在 keyed
+`tool.call.toolview` 槽位里为 `run_python` 注册了一张卡片。
+
+- **一个包、两条行**：Chat 预设行负责安装工具。另一条 profile 级行
+  （`chat-code-interpreter-ui`，`installTool: false`）只为浏览器半存在 —— Web 客户端只从
+  **包级 Loader 入口**发现 `dsh.client`，而预设里的行位于独立、不被遍历的预设树中。
+  `src/index.ts` 对这条行直接返回，因此 `run_python` 仍然只属于聊天模式；删掉这条行，
+  卡片消失，工具本身照常工作。
+- **无打包器、不 import Harness 包**：浏览器半是手写的
+  `window.__ModuleLoader__.load({ id, factory })` 产物，只从模块表请求 `react`。它不加载
+  任何 `@deepseek-ai/*` 客户端包；结构、行高与配色照抄宿主原语与主题令牌。
+- **只从日志重建**：卡片读取调用参数（`PartialArguments`，模型还在写代码时就能拿到流式
+  源码）与已记录的结果文本。`parseOutput()` 识别 `src/tool/render.ts` 产出的分段格式 ——
+  也包括 0.3 之前的旧格式 —— 因此旧会话无需重跑就能得到同样的卡片。
+- **自写 Python 高亮**：一个小型线性 tokenizer 给注释、字符串、数字、关键字、常量、
+  `def`/`class` 名、装饰器与运算符上色。颜色取自主题的 `--shiki-token-*` 自定义属性
+  （亮色在 `:root`、暗色在 body 覆盖），因此与 markdown 代码块一致；所有规则都回退到
+  `--dsw-alias-*`，文件里没有写死任何颜色。
+- **失败可降级**：`apply` 与渲染模型各自捕获异常：槽位缺失或 Host 形状意外时保留通用行，
+  不会把对话记录刷白。
+- **验证**：`tests/unit/client/card.test.ts` 用 React 桩和真实 renderer 的输出直接执行发布
+  产物，覆盖 preparing、dispatched、成功、工具失败、Python 失败、旧格式与窗口截断；
+  线上检查通过 `cordis_inspect` 读取槽位占用者。
+
 ## 草稿
 
 `save_as` 把一次调用的源码变成后续调用可用的模块：

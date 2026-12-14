@@ -10,6 +10,12 @@
   未设置 `DSH_INSTALL_DIR` 时跳过；`pnpm sync:preset` 从已安装的 Harness 重新生成该文件。
 - 本 bundle 通过覆盖 `preset-chat` 只作用于聊天模式。DSH 更新 Chat 预设时，请同步
   修改 `cordis.patch.yml`（推荐 `pnpm sync:preset`）。
+- 聊天里的卡片是手写的浏览器半 `client/client.js`（无打包器，只 `require('react')`）：
+  它注册 keyed 的 `tool.call.toolview` 槽位（键为 `run_python`），不得 import 任何
+  `@deepseek-ai/*` 客户端包；`tests/unit/client` 用 React 桩直接执行发布文件，`check-package`
+  校验清单、槽位键与打包内容。`cordis.patch.yml` 里 `chat-code-interpreter-ui` 这条
+  profile 级行只为让 Web 端发现同包的 `dsh.client`（`installTool: false` 关闭宿主半），
+  删掉它卡片就会消失。
 - 插件支持 DSH 0.3.0-rc.1 及更新版本：`engines.dsh` 不设上限，Host 形状镜像在
   `src/dsh/`，由 `tests/compat` 对照真实 DSH 包验证；策略与适配步骤见
   `docs/COMPATIBILITY.md`。`src/` 内禁止 import `@deepseek-ai/*`（ESLint 强制）。
