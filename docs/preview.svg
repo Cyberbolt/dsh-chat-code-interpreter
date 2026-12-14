@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img" aria-label="Python code running inside a dashed sandbox boundary and returning the last expression's value">
+  <rect x="104" y="62" width="228" height="176" rx="20" fill="none" stroke="#4f7df3" stroke-width="2.5" stroke-dasharray="9 9"/>
+  <path d="M130 114 142 122 130 130" fill="none" stroke="#12a396" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="158" y="117" width="118" height="10" rx="5" fill="#4f7df3"/>
+  <rect x="158" y="145" width="132" height="10" rx="5" fill="#4f7df3"/>
+  <rect x="158" y="173" width="88" height="10" rx="5" fill="#4f7df3"/>
+  <path d="M344 150h40" fill="none" stroke="#6b7280" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M384 143 396 150 384 157z" fill="#6b7280"/>
+  <rect x="404" y="118" width="136" height="64" rx="16" fill="none" stroke="#12a396" stroke-width="2.5"/>
+  <rect x="444" y="136" width="56" height="10" rx="5" fill="#12a396"/>
+  <rect x="444" y="154" width="56" height="10" rx="5" fill="#12a396"/>
+</svg>
