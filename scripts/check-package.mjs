@@ -54,15 +54,33 @@ function packaged(target) {
   });
 }
 
-/** Validate an optional `meta.detail` document: one localized image and nothing else. */
+/** The localized README that a locale's `meta.detail` must show on the bundle's page. */
+function localizedReadme(language) {
+  return language === 'en' ? 'README.md' : `README.${language}.md`;
+}
+
+/** True for a `/`-separated package-relative path without empty, `.`, `..`, or backslash segments. */
+function isPackageRelative(target) {
+  return (
+    !target.startsWith('/') &&
+    !target.includes('\\') &&
+    !/^[a-z][a-z0-9+.-]*:/iu.test(target) &&
+    !target.split('/').some((segment) => segment === '' || segment === '.' || segment === '..')
+  );
+}
+
+/**
+ * Validate a locale's `meta.detail` README: the path, the packaged document, and its local images.
+ * DSH renders the document on the plugin page, so a missing or oversized file is a page failure.
+ */
 async function checkDetail(language, detail) {
   const label = `locale/${language}.json meta.detail`;
-  if (detail === undefined) return;
+  const expected = localizedReadme(language);
   if (typeof detail !== 'string' || detail.length === 0) {
-    check(false, `${label} must be a non-empty string`);
+    check(false, `${label} must be a non-empty string naming ${expected}`);
     return;
   }
-  if (detail.startsWith('/') || detail.includes('\\') || detail.split('/').includes('..')) {
+  if (!isPackageRelative(detail)) {
     check(false, `${label} must be a package-relative path written with "/"`);
     return;
   }
@@ -70,6 +88,8 @@ async function checkDetail(language, detail) {
     check(false, `${label} must name a Markdown document`);
     return;
   }
+  check(detail === expected, `${label} must name ${expected}`);
+
   const documentPath = join(root, detail);
   if (!(await exists(documentPath))) {
     check(false, `${label} names a missing document: ${detail}`);
@@ -78,37 +98,33 @@ async function checkDetail(language, detail) {
   check((await stat(documentPath)).size <= maxDetailBytes, `${detail} must stay under 1 MiB`);
   check(packaged(detail), `files must include ${detail}`);
 
-  const lines = (await readFile(documentPath, 'utf8'))
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
-  const image = lines.length === 1 ? /^!\[([^\]]+)\]\(([^)\s]+)\)$/u.exec(lines[0]) : null;
-  check(image !== null, `${detail} must be one image line, such as "![Feature](preview.svg)"`);
-  if (image === null) return;
-
-  check(image[1].trim().length > 0, `${detail} must give the image meaningful alternative text`);
-  const source = image[2];
-  const imagePath = resolve(dirname(documentPath), source);
-  const imageRelative = relative(root, imagePath);
-  check(
-    !source.startsWith('/') &&
-      !/^[a-z][a-z0-9+.-]*:/iu.test(source) &&
-      !imageRelative.startsWith('..'),
-    `${detail} must reference the image by a path inside the package`,
-  );
-  check(
-    imageExtensions.has(extname(imagePath).toLowerCase()),
-    `${detail} must reference an SVG or raster image`,
-  );
-  if (!(await exists(imagePath))) {
-    check(false, `${detail} references a missing image: ${source}`);
-    return;
+  const markdown = await readFile(documentPath, 'utf8');
+  for (const match of markdown.matchAll(/!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/gu)) {
+    const source = match[1];
+    // Absolute URLs, data URLs, and fragment-only destinations are not package files.
+    if (/^(?:[a-z][a-z\d+.-]*:|\/\/|#)/iu.test(source)) continue;
+    // A leading "/" is package-root relative, as DSH resolves it; other destinations are document relative.
+    const baseDir = source.startsWith('/') ? root : dirname(documentPath);
+    const imagePath = resolve(baseDir, source.startsWith('/') ? source.slice(1) : source);
+    const imageRelative = relative(root, imagePath);
+    if (imageRelative === '' || imageRelative.startsWith('..') || imageRelative.startsWith('/')) {
+      check(false, `${detail} must reference the image by a path inside the package: ${source}`);
+      continue;
+    }
+    check(
+      imageExtensions.has(extname(imagePath).toLowerCase()),
+      `${detail} must reference an SVG or raster image: ${source}`,
+    );
+    if (!(await exists(imagePath))) {
+      check(false, `${detail} references a missing image: ${source}`);
+      continue;
+    }
+    check(
+      (await stat(imagePath)).size <= maxDetailImageBytes,
+      `${imageRelative} must stay under 5 MiB`,
+    );
+    check(packaged(imageRelative), `files must include ${imageRelative}`);
   }
-  check(
-    (await stat(imagePath)).size <= maxDetailImageBytes,
-    `${imageRelative} must stay under 5 MiB`,
-  );
-  check(packaged(imageRelative), `files must include ${imageRelative}`);
 }
 
 const pkg = await readJson(join(root, 'package.json'));

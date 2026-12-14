@@ -2,6 +2,6 @@
   "meta": {
     "title": "聊天模式代码解释器",
     "description": "专为 **DeepSeek Harness 聊天模式** 打造的 Python 沙箱：让聊天模式支持 Python 调用，可以做精确算术运算、日期计算、统计、格式转换和算法验证等。",
-    "detail": "docs/DETAIL.zh.md"
+    "detail": "README.zh.md"
   }
 }

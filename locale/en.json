@@ -2,6 +2,6 @@
   "meta": {
     "title": "Chat mode code interpreter",
     "description": "A Python sandbox built for **DeepSeek Harness Chat mode** that lets Chat call Python for exact arithmetic, date math, statistics, format conversion, algorithm checks and more.",
-    "detail": "docs/DETAIL.md"
+    "detail": "README.md"
   }
 }
