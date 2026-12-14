@@ -47,6 +47,13 @@ const HEADER = `# The Chat agent preset, restated: the Loader replaces a targete
 # \`config\`, never deep-merging it, so this file mirrors
 # @deepseek-ai/dsh-web-app/presets/chat.patch.yml and adds one row.
 #
+# The second row mounts the same package once at profile level with the host
+# half switched off. The Web client discovers a package's \`dsh.client\` browser
+# half from package-level Loader entries only, and the preset's rows live in a
+# detached preset tree, so this inert row is what makes \`client/client.js\`
+# reach the page. \`installTool: false\` keeps \`run_python\` out of every other
+# preset: the tool is registered by the Chat preset row above.
+#
 # Regenerate with \`pnpm sync:preset\` after a Harness update; \`pnpm check:preset\`
 # fails when this file drifts from the installed Harness. The DSH-version policy
 # is documented in docs/COMPATIBILITY.md.`;
@@ -63,6 +70,21 @@ function sourcePath() {
 /** This bundle's plugin row, mounted inside the Chat preset. */
 function interpreterRow() {
   return { id: INTERPRETER_ID, name: PACKAGE_NAME };
+}
+
+/**
+ * The profile-level row that publishes this package's browser half.
+ * The Web client loads `dsh.client` from package-level Loader entries only, and
+ * the Chat preset's rows live in a detached preset tree, so this row exists for
+ * discovery; `installTool: false` leaves tool registration to the preset row.
+ * @returns the insert patch holding the browser-half row.
+ */
+function browserHalfPatch() {
+  return {
+    insert: [
+      { id: 'chat-code-interpreter-ui', name: PACKAGE_NAME, config: { installTool: false } },
+    ],
+  };
 }
 
 /**
@@ -104,7 +126,7 @@ async function render() {
     name: '@deepseek-ai/dsh-agent-preset',
     config: withInterpreter(config),
   };
-  const raw = `${HEADER}\n${stringifyYaml([row], { lineWidth: 0 })}`;
+  const raw = `${HEADER}\n${stringifyYaml([row, browserHalfPatch()], { lineWidth: 0 })}`;
   const options = { ...((await prettier.resolveConfig(target)) ?? {}), parser: 'yaml' };
   return prettier.format(raw, options);
 }

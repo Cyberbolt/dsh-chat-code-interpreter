@@ -96,4 +96,32 @@ export default tseslint.config(
       },
     },
   },
+  // The browser half is hand-written JavaScript served verbatim to the page, so
+  // it reads the browser globals directly and must never import a Harness
+  // client package (those change without notice; the card owns its markup).
+  {
+    files: ['client/**/*.js'],
+    languageOptions: {
+      globals: {
+        window: 'readonly',
+        navigator: 'readonly',
+        console: 'readonly',
+        setTimeout: 'readonly',
+      },
+    },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@deepseek-ai/*', '@deepseek-ai/**'],
+              message:
+                'The browser half must not load a Harness client package; draw with React and theme tokens.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

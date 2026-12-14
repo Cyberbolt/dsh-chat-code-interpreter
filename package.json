@@ -1,6 +1,6 @@
 {
   "name": "dsh-chat-code-interpreter",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A Python sandbox for DeepSeek Harness Chat mode: let the assistant compute in Python without files, shell or network access.",
   "type": "module",
   "license": "MIT",
@@ -38,12 +38,14 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./client": "./client/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
+    "client",
     "cordis.patch.yml",
     "locale",
     "docs",
@@ -57,6 +59,13 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-tool"
+      ]
     }
   },
   "scripts": {

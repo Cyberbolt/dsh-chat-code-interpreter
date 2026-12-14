@@ -19,9 +19,39 @@ export const name = 'chat-code-interpreter';
 export const inject = ['tools'];
 
 /**
- * Mount the interpreter tool in the calling agent scope.
- * @param ctx - mounting context.
+ * Row configuration this bundle's patch supplies.
+ *
+ * The Loader passes a row's `config` to `apply` verbatim when the plugin
+ * declares no `Config` schema, so both rows of this bundle read one optional
+ * key instead of depending on `@deepseek-ai/schemastery`.
  */
-export function apply(ctx: DshContext): void {
+export interface RowConfig {
+  /**
+   * `false` on the profile-level row that exists only so the Web client module
+   * system discovers this package's `dsh.client` browser half. The Chat preset
+   * row omits the key, so `run_python` is installed exactly where Chat agents
+   * run and nowhere else.
+   */
+  readonly installTool?: boolean;
+}
+
+/**
+ * Mount the interpreter tool in the calling agent scope, unless the row only
+ * carries the browser half.
+ * @param ctx - mounting context.
+ * @param config - row configuration; unknown shapes keep the tool installed.
+ */
+export function apply(ctx: DshContext, config?: unknown): void {
+  if (isBrowserHalfRow(config)) return;
   activate(ctx);
+}
+
+/**
+ * Whether a row exists only to publish the browser half of this package.
+ * @param config - raw row configuration.
+ * @returns whether the row asked for the browser half alone.
+ */
+function isBrowserHalfRow(config: unknown): boolean {
+  if (typeof config !== 'object' || config === null || Array.isArray(config)) return false;
+  return (config as RowConfig).installTool === false;
 }

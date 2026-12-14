@@ -185,10 +185,25 @@ check(
 );
 check(pkg.exports?.['./icon'] === './icon.svg', 'exports["./icon"] must be icon.svg');
 check(Array.isArray(pkg.files) && pkg.files.includes('dist'), 'files must include dist');
+check(
+  pkg.exports?.['./client'] === './client/client.js',
+  'exports["./client"] must be ./client/client.js',
+);
+check(
+  pkg.dsh?.client?.platform === 'web',
+  'dsh.client.platform must be "web": the card loads in the Web/Desktop page',
+);
+check(
+  Array.isArray(pkg.dsh?.client?.inject) &&
+    pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-tool'),
+  'dsh.client.inject must order the Tool UI package before the card',
+);
+check(Array.isArray(pkg.files) && pkg.files.includes('client'), 'files must include client');
 
 const required = [
   'dist/index.js',
   'dist/index.d.ts',
+  'client/client.js',
   'cordis.patch.yml',
   'locale/en.json',
   'locale/zh.json',
@@ -240,6 +255,23 @@ if (Array.isArray(plugins)) {
   check(ours.length === 1, 'preset-chat must mount chat-code-interpreter exactly once');
   check(ours[0]?.name === 'dsh-chat-code-interpreter', 'the interpreter row must name the package');
 }
+
+// The browser half is discovered from package-level Loader entries only, so the
+// patch must also mount the package once outside the preset with the Host half
+// switched off; without it the card never reaches the page.
+const browserHalfRows = (Array.isArray(patch) ? patch : []).flatMap((row) =>
+  Array.isArray(row?.insert) ? row.insert : [],
+);
+const browserHalf = browserHalfRows.find((row) => row?.id === 'chat-code-interpreter-ui');
+check(browserHalf !== undefined, 'cordis.patch.yml must insert the chat-code-interpreter-ui row');
+check(
+  browserHalf?.name === 'dsh-chat-code-interpreter',
+  'the browser-half row must name the package',
+);
+check(
+  browserHalf?.config?.installTool === false,
+  'the browser-half row must set installTool: false so the tool stays Chat-only',
+);
 
 for (const language of ['en', 'zh']) {
   const path = join(root, 'locale', `${language}.json`);
@@ -331,6 +363,25 @@ if (await exists(distDir)) {
       );
     }
   }
+}
+
+// The card is served verbatim, so its package identity, slot key, and dependency
+// rules are checked on the shipped text instead of on a build artifact.
+const clientPath = join(root, 'client', 'client.js');
+if (await exists(clientPath)) {
+  const clientSource = await readFile(clientPath, 'utf8');
+  check(
+    clientSource.includes("id: 'dsh-chat-code-interpreter'"),
+    'client/client.js must register the module under the package name',
+  );
+  check(
+    clientSource.includes("'run_python'"),
+    'client/client.js must claim the run_python toolview',
+  );
+  check(
+    !clientSource.includes('@deepseek-ai/'),
+    'client/client.js must not load a Harness client package',
+  );
 }
 
 if (checkTarball) {

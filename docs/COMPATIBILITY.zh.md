@@ -16,15 +16,17 @@
 
 ## 插件用到的 Harness 表面
 
-| Harness 表面                                        | 使用位置                                             | 镜像位置               | 验证方式                                                        |
-| --------------------------------------------------- | ---------------------------------------------------- | ---------------------- | --------------------------------------------------------------- |
-| `ctx.tools.register(tool)` 与 `ToolDefinition` 形状 | `src/plugin.ts`、`src/tool/tool.ts`                  | `src/dsh/contracts.ts` | `tests/compat/contracts.test-d.ts`、`tests/compat/host.test.ts` |
-| 工具参数/输出 JSON Schema                           | `src/tool/schema.ts`                                 | `src/dsh/contracts.ts` | `tests/compat/host.test.ts`（Host 校验器必须接受）              |
-| `ToolRunContext`（`signal`、`callId`、`agent`）     | `src/tool/tool.ts`                                   | `src/dsh/contracts.ts` | 类型断言                                                        |
-| `Agent.session`、`Agent.ctx.effect`                 | `src/tool/tool.ts`                                   | `src/dsh/contracts.ts` | 类型断言                                                        |
-| 会话日志（`seq`、`readEvents`）与 `tool/call` 负载  | `src/drafts/`                                        | `src/dsh/contracts.ts` | 类型断言、畸形事件测试                                          |
-| 官方 Chat 预设（`preset-chat`）                     | `cordis.patch.yml`                                   | 整块重述的文件         | `pnpm check:preset`、`pnpm sync:preset --check`、每周巡检       |
-| `$DSH_HOME/cache` 路径解析                          | `src/runtime/staging.ts`、`src/sandbox/snapshots.ts` | `src/dsh/paths.ts`     | `tests/compat/host.test.ts` 与 Host helper 逐项对比             |
+| Harness 表面                                                  | 使用位置                                             | 镜像位置               | 验证方式                                                                    |
+| ------------------------------------------------------------- | ---------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------- |
+| `ctx.tools.register(tool)` 与 `ToolDefinition` 形状           | `src/plugin.ts`、`src/tool/tool.ts`                  | `src/dsh/contracts.ts` | `tests/compat/contracts.test-d.ts`、`tests/compat/host.test.ts`             |
+| 工具参数/输出 JSON Schema                                     | `src/tool/schema.ts`                                 | `src/dsh/contracts.ts` | `tests/compat/host.test.ts`（Host 校验器必须接受）                          |
+| `ToolRunContext`（`signal`、`callId`、`agent`）               | `src/tool/tool.ts`                                   | `src/dsh/contracts.ts` | 类型断言                                                                    |
+| `Agent.session`、`Agent.ctx.effect`                           | `src/tool/tool.ts`                                   | `src/dsh/contracts.ts` | 类型断言                                                                    |
+| 会话日志（`seq`、`readEvents`）与 `tool/call` 负载            | `src/drafts/`                                        | `src/dsh/contracts.ts` | 类型断言、畸形事件测试                                                      |
+| 官方 Chat 预设（`preset-chat`）                               | `cordis.patch.yml`                                   | 整块重述的文件         | `pnpm check:preset`、`pnpm sync:preset --check`、每周巡检                   |
+| `$DSH_HOME/cache` 路径解析                                    | `src/runtime/staging.ts`、`src/sandbox/snapshots.ts` | `src/dsh/paths.ts`     | `tests/compat/host.test.ts` 与 Host helper 逐项对比                         |
+| keyed 的 `tool.call.toolview` 槽位与 `dsh.client` 清单        | `client/client.js`、`package.json`                   | 不镜像（浏览器产物）   | `tests/unit/client/card.test.ts`、`scripts/check-package.mjs`、线上槽位检查 |
+| 客户端 locale 服务与主题的 `--shiki-*` / `--dsw-alias-*` 令牌 | `client/client.js`                                   | 不镜像（浏览器产物）   | 卡片测试；所有规则都带令牌回退，改名只影响观感                              |
 
 把这些形状放在本地，也让发布的 `.d.ts` 自包含：它们不再 import 只存在于 Harness 安装里的包。
 
@@ -39,6 +41,9 @@
   不再持久化，但每会话只警告一次，普通调用仍然可用；类型断言会在发布前发现这类变化。
 - **缓存路径**：缓存是派生数据，`$DSH_HOME` 规则变化最多让旧的暂存目录或休眠快照留在旧
   位置。
+- **会话卡片**：卡片是注册在 keyed `tool.call.toolview` 槽位里的客户端插件。若未来 Harness
+  不再把 `run_python` 派发到该槽位或改动 owner props，这次注册就不会被使用，回落到通用行；
+  工具本身照常工作。主题令牌改名只会让观感降级（每条规则都有回退），不会让渲染失败。
 
 ## 验证
 
@@ -64,7 +69,9 @@
 3. 修复 `src/dsh/contracts.ts`（以及 `src/dsh/paths.ts`）和编译器指出的调用点。镜像保持
    「只包含插件实际使用」的最小范围，Host 多出来的字段不需要镜像。
 4. Chat 预设变化时运行 `pnpm sync:preset`，再运行 `pnpm check:preset`。
-5. 更新本文档、README 的版本说明，并发布插件。只有在某个新版本成为刻意的新最低要求时，才
+5. 复查浏览器半的契约：槽位目录（`cordis_inspect` 的 client `Slots`）、`dsh.client` 清单
+   字段与 `--shiki-*` 调色板；它们变化时同步修改 `client/client.js` 与离线测试。
+6. 更新本文档、README 的版本说明，并发布插件。只有在某个新版本成为刻意的新最低要求时，才
    抬高 `engines.dsh` 的下界；否则保持下界不变，继续兼容更旧的 Harness。
 
 ## 新增一个 Host 表面
