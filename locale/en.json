@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Chat mode code interpreter",
-    "description": "Python for DeepSeek Harness Chat mode only: ask the assistant to calculate and run_python returns the last expression's value, keeping variables for the chat. Install in Plugins → Add plugin and start a new Chat session; other presets and your workspace stay unchanged. No network, your files, shell or third-party packages. It adds one tool description to model requests and rebuilds saved modules from the session log, writing nothing to your workspace. Variables do not survive a restart, reload or fork; Monty covers only a subset of CPython. Disabling it removes the tool from Chat without leaving session events.",
+    "description": "A Python sandbox built for **DeepSeek Harness Chat mode** that lets Chat call Python for exact arithmetic, date math, statistics, format conversion, algorithm checks and more.",
     "detail": "docs/DETAIL.md"
   }
 }

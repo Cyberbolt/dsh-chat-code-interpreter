@@ -2,9 +2,8 @@
 
 English · [简体中文](README.zh.md)
 
-A Python sandbox built for **DeepSeek Harness Chat mode**: ask the assistant to compute in
-Python — exact arithmetic, dates, statistics, format conversion, algorithm checks — without
-giving it your files, your shell or the network.
+A Python sandbox built for **DeepSeek Harness Chat mode** that lets Chat call Python for exact
+arithmetic, date math, statistics, format conversion, algorithm checks and more.
 
 - **One tool, `run_python`.** Built on [Pydantic Monty](https://github.com/pydantic/monty),
   it returns the last expression's value and captured `print` output.
@@ -31,12 +30,8 @@ conversation. (`\n` is just a line break inside the `code` snippet.)
 
 ## Install
 
-1. Run `pnpm install` in this directory — a local install needs its own `node_modules` for
-   the Monty platform package.
-2. **Plugins → Add plugin** → the absolute path of this directory, or the `plugin_manager`
-   tool with `install_bundle` and this directory as target.
-3. Start a **new Chat session**. Existing sessions keep the preset revision they started
-   with; a restart of DeepSeek Harness is normally unnecessary.
+1. Open **Plugins → Add plugin** and install `dsh-chat-code-interpreter`.
+2. Start a new Chat session, pick **Chat mode**, and it is ready to use.
 
 Requires DeepSeek Harness `0.3.0-rc.1` (Desktop or Web app bundle) and Node.js 22.18+ (the
 bundled Electron runtime satisfies this). Monty ships workers for macOS, Linux and Windows on

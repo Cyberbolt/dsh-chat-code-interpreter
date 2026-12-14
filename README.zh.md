@@ -2,8 +2,8 @@
 
 [English](README.md) · 简体中文
 
-专为 **DeepSeek Harness 聊天模式** 打造的 Python 沙箱：直接让助手用 Python 做精确算术、
-日期计算、统计、格式转换和算法验证，而不给它你的文件、Shell 或网络。
+专为 **DeepSeek Harness 聊天模式** 打造的 Python 沙箱：让聊天模式支持 Python 调用，可以做精确算术运算、
+日期计算、统计、格式转换和算法验证等。
 
 - **只有一个工具 `run_python`**，基于 [Pydantic Monty](https://github.com/pydantic/monty)，
   返回最后一个表达式的值和捕获的 `print` 输出。
@@ -27,12 +27,8 @@
 
 ## 安装
 
-1. 在本目录执行 `pnpm install` —— 以本地目录安装时，插件需要自己的 `node_modules` 中的
-   Monty 平台包。
-2. **Plugins → Add plugin** → 本目录的绝对路径，或用 `plugin_manager` 工具的
-   `install_bundle`，target 为本目录。
-3. **新建一个 Chat 会话**。已存在的会话会保留开始时使用的预设版本；通常无需重启
-   DeepSeek Harness。
+1. 打开**插件 → 添加插件**，安装 `dsh-chat-code-interpreter`
+2. 新建一个 Chat 会话，选择**聊天模式**后，即可开始使用。
 
 要求：DeepSeek Harness `0.3.0-rc.1`（Desktop 或 Web 应用 bundle），Node.js 22.18+
 （自带的 Electron 运行时满足）。Monty 提供 macOS、Linux、Windows 的 x64/arm64 worker。

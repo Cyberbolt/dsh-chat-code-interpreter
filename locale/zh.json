@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "聊天模式代码解释器",
-    "description": "只为 DeepSeek Harness 聊天模式增加 Python 执行能力：让助手用 Python 计算，run_python 会返回最后一个表达式的值，变量在整个对话里保留。在 Plugins → Add plugin 中添加本目录并新建 Chat 会话；其他预设、工作区与宿主工具不变。沙箱没有网络、你的文件、Shell 和第三方包。它会给模型请求增加一段工具描述，并从会话日志重建保存的模块，不往工作区写任何东西。变量不跨重启、插件重载或 fork 保留，Monty 只实现 CPython 的子集。关闭 bundle 后工具从聊天模式消失，也不留下会话事件。",
+    "description": "专为 **DeepSeek Harness 聊天模式** 打造的 Python 沙箱：让聊天模式支持 Python 调用，可以做精确算术运算、日期计算、统计、格式转换和算法验证等。",
     "detail": "docs/DETAIL.zh.md"
   }
 }
