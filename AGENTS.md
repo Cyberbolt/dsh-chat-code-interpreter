@@ -26,5 +26,8 @@
 - 没改版本的合并同样会跑，只是不发 npm；重跑 run 可以补齐漏掉的 tag/Release。
 - `0.0.0-*` 是占位版本，会被拒绝发布。
 - `pnpm check:tarball` 在本地检查 `npm pack` 真正会带上的文件。
+- 商店卡片图标是 `assets/icon-180.png`（180×180、透明背景，由 `icon.svg` 渲染后
+  裁掉留白；属于仓库元数据，不进 npm 包）。awesome-dsh-plugin 只接受 GitHub 图床
+  上的位图，条目里用 `icon:` 指向 `main` 上的该文件，否则市场回退到作者头像。
 - 发布走 npm trusted publisher（绑定本仓库与 `publish.yml`），仓库里没有 token；不要改
   这个文件名。
