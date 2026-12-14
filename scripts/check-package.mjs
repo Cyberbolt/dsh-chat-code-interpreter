@@ -2,10 +2,12 @@
 /**
  * Static checks for the published bundle: manifest fields, required files,
  * the Chat preset row, locale metadata, the icon, and the compiled import
- * surface.
+ * surface. With `--tarball`, also checks the file list `npm pack` would ship.
  */
 
+import { execFileSync } from 'node:child_process';
 import { readFile, readdir, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
@@ -13,6 +15,8 @@ import { parse as parseYaml } from 'yaml';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const failures = [];
 const notes = [];
+const checkTarball = process.argv.includes('--tarball');
+let tarballSummary = null;
 
 function check(condition, message) {
   if (!condition) failures.push(message);
@@ -160,9 +164,34 @@ const required = [
   'LICENSE',
   'THIRD_PARTY_NOTICES.md',
   'THIRD_PARTY_NOTICES.zh.md',
+  'docs/TECHNICAL.md',
+  'docs/TECHNICAL.zh.md',
+  'docs/preview.svg',
 ];
 for (const file of required) {
   check(await exists(join(root, file)), `missing required file: ${file}`);
+}
+
+/**
+ * The tarball npm would publish: its file list and unpacked size.
+ * `prepack` builds the package, so this compares the packed tree, not the
+ * working directory.
+ */
+function npmPack() {
+  const windows = process.platform === 'win32';
+  const [pack] = JSON.parse(
+    execFileSync(windows ? 'npm.cmd' : 'npm', ['pack', '--dry-run', '--json'], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'inherit'],
+      // A dry run downloads nothing, and a stale user cache (for example
+      // root-owned files left by an old npm) must not fail a packaging check.
+      env: { ...process.env, npm_config_cache: join(tmpdir(), 'dsh-check-package-cache') },
+      // Node cannot launch a `.cmd` shim without a shell on Windows.
+      shell: windows,
+    }),
+  );
+  return pack;
 }
 
 const patch = parseYaml(await readFile(join(root, 'cordis.patch.yml'), 'utf8'));
@@ -230,6 +259,21 @@ if (await exists(distDir)) {
   notes.push(`dist imports are limited to ${[...allowed].join(', ')}`);
 }
 
+if (checkTarball) {
+  const pack = npmPack();
+  const shipped = new Set(pack.files.map((entry) => entry.path));
+  for (const file of ['package.json', ...required]) {
+    check(shipped.has(file), `the tarball does not carry ${file}`);
+  }
+  for (const entry of shipped) {
+    check(
+      !/^(?:src|tests|scripts|node_modules)\//u.test(entry),
+      `the tarball must not carry ${entry}`,
+    );
+  }
+  tarballSummary = `${shipped.size} files, ${(pack.unpackedSize / 1e6).toFixed(1)} MB unpacked`;
+}
+
 if (failures.length > 0) {
   console.error('check-package: FAILED');
   for (const failure of failures) console.error(`  - ${failure}`);
@@ -238,3 +282,4 @@ if (failures.length > 0) {
 console.log(
   `check-package: ok (${required.length} files, ${notes.length === 0 ? 'no dist' : notes[0]})`,
 );
+if (tarballSummary !== null) console.log(`check-package: tarball ok (${tarballSummary})`);

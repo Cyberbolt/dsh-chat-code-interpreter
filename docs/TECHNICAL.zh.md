@@ -139,6 +139,26 @@ pnpm test:integration   # 真实 Monty worker 池
 编译后的产物只 import `@pydantic/monty` 与 `@deepseek-ai/dsh-home-paths`；所有 DeepSeek
 Harness 引用都是 type-only，避免已发布安装因重复模块实例破坏 `instanceof` 判断。
 
+## 发布
+
+`.github/workflows/publish.yml` 在每次 push 到 `main` 时运行，也可以从 `main` 手动 dispatch；
+第一步拒绝任何其他 ref，因为这个 job 手里的 token 能写 Release。run 会先安装依赖，再由
+`pnpm check:publish` 完成构建、类型检查、lint、单元与集成测试、包形状检查，并断言 `npm pack`
+真正会带上的文件列表。
+
+npm 侧走绑定到本仓库与该工作流文件名的 trusted publisher，所以仓库里没有 token。只有当
+`package.json` 的版本还不在 registry 上时才发布，并拒绝占位版本用的 `0.0.0-*` 区间；已存在的
+版本直接跳过，所以重跑同一次 run 是无害的。
+
+同一个 job 接着给该版本打 tag、发 GitHub Release：tag 与标题是 `v<version>`，notes 由上一次
+release 之后合并的 PR 自动生成，带后缀的版本（如 `0.2.0-rc.1`）标成 prerelease。tag 打在本次
+run 所在的提交（默认分支末端）上：当目标提交的 `.github/workflows/` 与末端不一致时，Releases
+API 会索要 `workflows` scope，而 `GITHUB_TOKEN` 永远拿不到它。这一步是幂等的，并且在 npm 上已有
+该版本时也会跑，所以重跑能补上漏掉的 tag 或 Release。
+
+所以一次发布是：改 `package.json` 版本 → 合进 `main` → 盯一眼工作流。本地先跑
+`pnpm check:publish`，就能在 CI 之前看到 tarball 断言的结果。
+
 ## 卸载
 
 从 **Plugins** 移除 bundle 即可。Chat 预设回到官方定义；插件没有新增任何会话事件，唯一

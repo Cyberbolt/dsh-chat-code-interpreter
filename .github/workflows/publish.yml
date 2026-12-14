@@ -3,17 +3,34 @@ name: publish
 # The npm package `dsh-chat-code-interpreter` trusts exactly one identity:
 #   repository   Cyberbolt/dsh-chat-code-interpreter
 #   workflow     publish.yml
-# so every publish must run from this file on the default branch. Publish is a
-# deliberate release action: dispatch it from main once the version in
-# package.json is ready, and the run builds and tests that exact tree first.
+# so every publish must run from this file on the default branch, which the
+# first step enforces: `workflow_dispatch` can be started from any ref, and the
+# token this job holds can write tags and releases.
+#
+# The job builds and verifies the package, then publishes only when the version
+# in package.json is not on the registry yet. A merge that does not bump the
+# version therefore finishes green without touching npm, and re-running a
+# workflow run is harmless.
+#
+# After the registry step the job tags that version and publishes the GitHub
+# release for it: tag `v<version>` on the commit this run is on, and notes
+# generated from the pull requests merged since the previous release. The step is
+# idempotent and also runs when npm already had the version, so a run cannot
+# leave a published version without its release — and a version that predates
+# this workflow gets its release the next time anything lands on main.
 on:
+  push:
+    branches: [main]
+  # Manual retry path: dispatch from main so the tree that publishes is the
+  # tree reviewers merged.
   workflow_dispatch:
 
 # OIDC trusted publishing: id-token is what npm exchanges for a short-lived
-# credential bound to this repository and this workflow filename.
+# credential bound to this repository and this workflow filename. contents is
+# needed to create the version tag and the GitHub release.
 permissions:
   id-token: write
-  contents: read
+  contents: write
 
 # One publish at a time, so a queued run sees the previous run's version.
 concurrency:
@@ -35,8 +52,11 @@ jobs:
           fi
 
       - uses: actions/checkout@v4
+        with:
+          # Full history and tags: the release notes are generated from the
+          # previous release.
+          fetch-depth: 0
 
-      # pnpm must exist before setup-node, which caches the pnpm store.
       - uses: pnpm/action-setup@v4
         with:
           version: 12.4.1
@@ -69,19 +89,87 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Build, typecheck, lint, format, unit and integration tests, and the
-      # package checks. The Chat preset comparison skips without DSH.
-      - name: Check the exact tree being published
-        run: pnpm check
+      # Build, typecheck, lint, format, unit and integration tests, the package
+      # shape, the Chat preset comparison (skipped without the Harness), and the
+      # tarball assertion: a run may not publish a package that would not install.
+      - name: Verify the exact tree being published
+        run: pnpm run check:publish
 
-      # A rerun of the same commit finds its version on the registry and
-      # exits cleanly; a real release publishes the version in package.json.
-      - name: Publish with OIDC
+      - name: Decide whether this version still needs publishing
+        id: version
         run: |
           set -euo pipefail
           VERSION="$(node -p "require('./package.json').version")"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          case "$VERSION" in
+            0.0.0-*)
+              echo "::error::Refusing to publish the placeholder version $VERSION."
+              exit 1
+              ;;
+          esac
           if npm view "dsh-chat-code-interpreter@$VERSION" version >/dev/null 2>&1; then
             echo "$VERSION is already on the registry; nothing to publish"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            # Still worth a run: this is the path that repairs a missing tag or
+            # release for a version that is already on the registry.
+            echo "reason=already-published" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "reason=new" >> "$GITHUB_OUTPUT"
+          fi
+
+      # `npm publish` runs `prepack` (pnpm build) again, so the tarball always
+      # matches the tagged source even if the earlier build step is skipped.
+      - name: Publish with OIDC
+        id: publish
+        if: steps.version.outputs.publish == 'true'
+        run: npm publish --tag latest --access public --provenance
+
+      # Also runs when npm already had the version, so a failed tag or release
+      # step can be repaired by re-running the job, and a version published
+      # before this step existed still gets its release.
+      - name: Tag and publish the GitHub release
+        if: >-
+          (steps.version.outputs.publish == 'true' && steps.publish.outcome == 'success') ||
+          steps.version.outputs.reason == 'already-published'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          tag="v${version}"
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            echo "${tag} already has a release"
             exit 0
           fi
-          npm publish --tag latest --access public --provenance
+          # The tag goes on the commit this run is on, which is the default
+          # branch tip. Tagging any other commit is refused with `HTTP 403:
+          # Resource not accessible by integration` when its `.github/workflows/`
+          # tree differs from the tip: the Releases API then wants the `workflows`
+          # scope, which only a PAT or App token can hold, never a GITHUB_TOKEN.
+          # That is also why `npm view … gitHead` is not used as the target; a run
+          # that repairs an older version tags the commit it was started from, and
+          # npm's gitHead stays the record of what was built.
+          arguments=(--target "${GITHUB_SHA}" --title "${tag}" --generate-notes)
+          case "${version}" in
+            *-*) arguments+=(--prerelease) ;;
+          esac
+          gh release create "${tag}" "${arguments[@]}"
+
+      - name: Summary
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "### dsh-chat-code-interpreter ${{ steps.version.outputs.version }}"
+            if [ "${{ steps.version.outputs.publish }}" = "true" ]; then
+              echo "Published to npm with provenance."
+            else
+              echo "Already on the registry; no publish needed."
+            fi
+            if gh release view "v${{ steps.version.outputs.version }}" >/dev/null 2>&1; then
+              echo "The GitHub release v${{ steps.version.outputs.version }} exists."
+            else
+              echo "The GitHub release was not published by this run; check the step log."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

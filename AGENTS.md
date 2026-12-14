@@ -12,3 +12,14 @@
   修改 `cordis.patch.yml`。
 - `tests/integration` 使用真实的 `@pydantic/monty` worker 池，依赖 `pnpm install`
   安装的平台包。
+
+## 发布
+
+- 版本号在 PR 里手改 `package.json`。合并到 `main` 后 `publish.yml` 会跑
+  `pnpm check:publish`，只在 npm 上还没有该版本时发布，然后打 `v<version>` tag、发
+  GitHub Release。
+- 没改版本的合并同样会跑，只是不发 npm；重跑 run 可以补齐漏掉的 tag/Release。
+- `0.0.0-*` 是占位版本，会被拒绝发布。
+- `pnpm check:tarball` 在本地检查 `npm pack` 真正会带上的文件。
+- 发布走 npm trusted publisher（绑定本仓库与 `publish.yml`），仓库里没有 token；不要改
+  这个文件名。
