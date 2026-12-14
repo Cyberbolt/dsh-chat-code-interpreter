@@ -13,7 +13,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { dshPath } from '@deepseek-ai/dsh-home-paths';
+import { dshCachePath } from '../dsh/paths.js';
 import {
   MAX_SNAPSHOT_BYTES,
   MAX_SNAPSHOT_TOTAL_BYTES,
@@ -35,7 +35,7 @@ const TEMPORARY_MARKER = '.tmp-';
  * @returns an absolute path under the harness cache category.
  */
 export function snapshotRoot(): string {
-  return dshPath('cache', PLUGIN_SLUG, 'snapshots');
+  return dshCachePath(PLUGIN_SLUG, 'snapshots');
 }
 
 /** Outcome of reading one session's snapshot. */

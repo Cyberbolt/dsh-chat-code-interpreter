@@ -2,6 +2,8 @@
 
 English · [简体中文](README.zh.md)
 
+[![DSH 0.3.0-rc.1+](https://img.shields.io/badge/DSH-0.3.0--rc.1%2B-blue)](#install)
+
 A Python sandbox built for **DeepSeek Harness Chat mode** that lets Chat call Python for exact
 arithmetic, date math, statistics, format conversion, algorithm checks and more.
 
@@ -33,9 +35,10 @@ conversation. (`\n` is just a line break inside the `code` snippet.)
 1. Open **Plugins → Add plugin** and install `dsh-chat-code-interpreter`.
 2. Start a new Chat session, pick **Chat mode**, and it is ready to use.
 
-Requires DeepSeek Harness `0.3.0-rc.1` (Desktop or Web app bundle) and Node.js 22.18+ (the
-bundled Electron runtime satisfies this). Monty ships workers for macOS, Linux and Windows on
-x64/arm64.
+Requires DeepSeek Harness `0.3.0-rc.1` **or newer** (Desktop or Web app bundle) and Node.js
+22.18+ (the bundled Electron runtime satisfies this). Monty ships workers for macOS, Linux and
+Windows on x64/arm64. Newer Harness releases are admitted on purpose; see
+[Harness compatibility](docs/COMPATIBILITY.md) for the policy and the verification.
 
 ## Safe by design
 
@@ -57,6 +60,9 @@ x64/arm64.
 
 Technical details, limits and development: [English](docs/TECHNICAL.md) ·
 [简体中文](docs/TECHNICAL.zh.md)
+
+Harness compatibility: [English](docs/COMPATIBILITY.md) ·
+[简体中文](docs/COMPATIBILITY.zh.md)
 
 ## License
 

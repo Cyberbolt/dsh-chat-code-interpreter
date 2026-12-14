@@ -2,9 +2,9 @@
 # `config`, never deep-merging it, so this file mirrors
 # @deepseek-ai/dsh-web-app/presets/chat.patch.yml and adds one row.
 #
-# `pnpm check:preset` diffs this against the running DSH installation, so a
-# Harness upgrade that changes the official Chat preset fails the build instead
-# of silently changing Chat.
+# Regenerate with `pnpm sync:preset` after a Harness update; `pnpm check:preset`
+# fails when this file drifts from the installed Harness. The DSH-version policy
+# is documented in docs/COMPATIBILITY.md.
 - id: preset-chat
   name: '@deepseek-ai/dsh-agent-preset'
   config:

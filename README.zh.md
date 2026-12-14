@@ -2,6 +2,8 @@
 
 [English](README.md) · 简体中文
 
+[![DSH 0.3.0-rc.1+](https://img.shields.io/badge/DSH-0.3.0--rc.1%2B-blue)](#安装)
+
 专为 **DeepSeek Harness 聊天模式** 打造的 Python 沙箱：让聊天模式支持 Python 调用，可以做精确算术运算、
 日期计算、统计、格式转换和算法验证等。
 
@@ -30,8 +32,10 @@
 1. 打开**插件 → 添加插件**，安装 `dsh-chat-code-interpreter`
 2. 新建一个 Chat 会话，选择**聊天模式**后，即可开始使用。
 
-要求：DeepSeek Harness `0.3.0-rc.1`（Desktop 或 Web 应用 bundle），Node.js 22.18+
-（自带的 Electron 运行时满足）。Monty 提供 macOS、Linux、Windows 的 x64/arm64 worker。
+要求：DeepSeek Harness `0.3.0-rc.1` **或更新版本**（Desktop 或 Web 应用 bundle），
+Node.js 22.18+（自带的 Electron 运行时满足）。Monty 提供 macOS、Linux、Windows 的
+x64/arm64 worker。更新的 Harness 版本是被刻意放行的；策略与验证方式见
+[Harness 兼容性](docs/COMPATIBILITY.zh.md)。
 
 ## 安全设计
 
@@ -49,6 +53,8 @@
 ## 了解更多
 
 技术细节、限制与开发：[English](docs/TECHNICAL.md) · [简体中文](docs/TECHNICAL.zh.md)
+
+Harness 兼容性：[English](docs/COMPATIBILITY.md) · [简体中文](docs/COMPATIBILITY.zh.md)
 
 ## 许可证
 

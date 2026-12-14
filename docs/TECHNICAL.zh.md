@@ -96,11 +96,16 @@ workspace。快照文件位于 `0700` 目录中、权限 `0600`，带格式版�
 ## 升级须知
 
 官方 Chat 预设在 [`cordis.patch.yml`](../cordis.patch.yml) 中被整块重述，因为 Loader 对
-目标行是替换整个 `config`、不是深合并。DeepSeek Harness 更新 Chat 预设时，请同步修改
-这个文件。
+目标行是替换整个 `config`、不是深合并。DeepSeek Harness 更新 Chat 预设时，运行
+`pnpm sync:preset` 从已安装的 Harness 重新生成该文件。
 
-`pnpm check:preset` 会把本文件与当前安装比对，漂移即失败；未设置 `DSH_INSTALL_DIR` 时
-（例如 CI）自动跳过。
+`pnpm check:preset` 会把本文件与当前安装比对，漂移即失败；`pnpm sync:preset --check`
+在文件过期时失败。两者在未设置 `DSH_INSTALL_DIR` 时（例如 CI）自动跳过。
+
+插件支持 Harness `0.3.0-rc.1` 及更新版本，不设上限：用到的 Host 形状镜像在
+[`src/dsh/contracts.ts`](../src/dsh/contracts.ts) 与
+[`src/dsh/paths.ts`](../src/dsh/paths.ts)，由 `tests/compat` 对照真实包验证。策略、
+兼容表与新版本 Harness 的适配步骤见 [COMPATIBILITY.zh.md](COMPATIBILITY.zh.md)。
 
 如果从 Web UI 编辑过 Chat 预设，那条 profile 级覆盖的优先级更高，工具会从聊天模式消失；
 请把解释器行合并进 profile patch，或删除该覆盖。
@@ -115,6 +120,7 @@ pnpm install
 pnpm check          # build、typecheck、lint、format、测试、包与预设检查
 pnpm test:unit      # 纯逻辑
 pnpm test:integration   # 真实 Monty worker 池
+pnpm sync:preset    # 从已安装 Harness 重新生成 cordis.patch.yml
 ```
 
 当 bundle 以本目录链接安装时，修改代码后执行 `pnpm build`，再让 Agent 调用 `dsh_reload`
@@ -125,6 +131,7 @@ pnpm test:integration   # 真实 Monty worker 池
 
 - `src/index.ts` — 包入口：插件元数据与 `apply`。
 - `src/plugin.ts` — 组装层：构建 runtime、注册工具、回收资源。
+- `src/dsh/` — 插件用到的 Host 契约与 `$DSH_HOME` 路径的本地镜像。
 - `src/core/` — 共享契约、限额、文本与取消辅助。
 - `src/tool/` — `run_python` 定义、参数校验、描述与渲染。
 - `src/runtime/` — 单次调用：折叠草稿、暂存、执行、组装；暂存清理。
@@ -136,8 +143,9 @@ pnpm test:integration   # 真实 Monty worker 池
 `core` 与 `drafts`；`tool` 依赖 `core` 与 `runtime`；`plugin.ts` 负责装配，`index.ts` 只
 依赖 `plugin.ts`。ESLint 会强制这组方向。
 
-编译后的产物只 import `@pydantic/monty` 与 `@deepseek-ai/dsh-home-paths`；所有 DeepSeek
-Harness 引用都是 type-only，避免已发布安装因重复模块实例破坏 `instanceof` 判断。
+编译后的产物只 import `@pydantic/monty`：插件把用到的 Host 形状全部镜像到本地，因此已发布
+安装不解析任何 DeepSeek Harness 包，`.d.ts` 也保持自包含。`pnpm check:package` 会强制这
+两条规则。
 
 ## 发布
 

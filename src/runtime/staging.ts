@@ -10,7 +10,7 @@
 
 import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { dshPath } from '@deepseek-ai/dsh-home-paths';
+import { dshCachePath } from '../dsh/paths.js';
 import { PLUGIN_SLUG } from '../core/limits.js';
 
 /**
@@ -18,7 +18,7 @@ import { PLUGIN_SLUG } from '../core/limits.js';
  * @returns an absolute path under the harness cache category.
  */
 export function stagingRoot(): string {
-  return dshPath('cache', PLUGIN_SLUG, 'staging');
+  return dshCachePath(PLUGIN_SLUG, 'staging');
 }
 
 /** One materialized staging directory. */

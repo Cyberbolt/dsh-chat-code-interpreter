@@ -6,7 +6,7 @@
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { SessionEvent } from '@deepseek-ai/dsh-session';
+import type { SessionEventView } from '../src/dsh/contracts.js';
 import type {
   EventSource,
   SandboxFeedOutcome,
@@ -27,13 +27,12 @@ export function toolCall(
   callId: string,
   args: unknown,
   name = 'run_python',
-): SessionEvent {
+): SessionEventView {
   return {
     type: 'tool/call',
     seq,
-    time: 0,
     data: { turn: 1, step: 1, callId, name, arguments: JSON.stringify(args) },
-  } as unknown as SessionEvent;
+  };
 }
 
 /**
@@ -41,14 +40,14 @@ export function toolCall(
  * @param seq - event sequence number.
  * @returns a `turn/start` event.
  */
-export function turnStart(seq: number): SessionEvent {
-  return { type: 'turn/start', seq, time: 0, data: { turn: 1 } } as unknown as SessionEvent;
+export function turnStart(seq: number): SessionEventView {
+  return { type: 'turn/start', seq, data: { turn: 1 } };
 }
 
 /** In-memory session log implementing {@link EventSource}. */
 export class FakeSession implements EventSource {
   readonly id: string;
-  readonly events: SessionEvent[] = [];
+  readonly events: SessionEventView[] = [];
 
   constructor(id = 'session-test') {
     this.id = id;
@@ -58,11 +57,11 @@ export class FakeSession implements EventSource {
     return this.events.length;
   }
 
-  async readEvents(fromSeq = 0): Promise<readonly SessionEvent[]> {
+  async readEvents(fromSeq = 0): Promise<readonly SessionEventView[]> {
     return this.events.slice(fromSeq);
   }
 
-  push(...events: SessionEvent[]): void {
+  push(...events: SessionEventView[]): void {
     this.events.push(...events);
   }
 }

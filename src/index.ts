@@ -9,8 +9,8 @@
  * @module dsh-chat-code-interpreter
  */
 
-import type { Context } from '@deepseek-ai/cordis';
-import { createRuntime, install } from './plugin.js';
+import type { DshContext } from './dsh/contracts.js';
+import { activate } from './plugin.js';
 
 /** Plugin name used by the Loader and diagnostics. */
 export const name = 'chat-code-interpreter';
@@ -22,6 +22,6 @@ export const inject = ['tools'];
  * Mount the interpreter tool in the calling agent scope.
  * @param ctx - mounting context.
  */
-export function apply(ctx: Context): void {
-  install(ctx, createRuntime(ctx));
+export function apply(ctx: DshContext): void {
+  activate(ctx);
 }

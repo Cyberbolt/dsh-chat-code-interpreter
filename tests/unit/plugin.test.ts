@@ -1,22 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import type { Context } from '@deepseek-ai/cordis';
-import type { ToolDefinition, ToolRunContext } from '@deepseek-ai/dsh-tools';
+import type {
+  AgentView,
+  DshContext,
+  ToolDefinition,
+  ToolRunContext,
+} from '../../src/dsh/contracts.js';
 import type { InterpretRequest } from '../../src/runtime/runtime.js';
 import type { InterpreterRuntime } from '../../src/runtime/runtime.js';
-import { install } from '../../src/plugin.js';
+import { activate, install } from '../../src/plugin.js';
 import { FakeSession } from '../helpers.js';
 
 interface FakeContext {
   readonly registered: ToolDefinition[];
   readonly effects: Array<() => unknown>;
   readonly warnings: string[];
-  readonly ctx: Context;
+  readonly errors: string[];
+  readonly ctx: DshContext;
 }
 
 function fakeContext(): FakeContext {
   const registered: ToolDefinition[] = [];
   const effects: Array<() => unknown> = [];
   const warnings: string[] = [];
+  const errors: string[] = [];
   const ctx = {
     tools: {
       register: (tool: ToolDefinition) => {
@@ -32,9 +38,12 @@ function fakeContext(): FakeContext {
       warn: (message: string) => {
         warnings.push(message);
       },
+      error: (message: string) => {
+        errors.push(message);
+      },
     },
-  } as unknown as Context;
-  return { registered, effects, warnings, ctx };
+  } as unknown as DshContext;
+  return { registered, effects, warnings, errors, ctx };
 }
 
 interface FakeRuntime {
@@ -86,10 +95,7 @@ function fakeRuntime(): FakeRuntime {
 }
 
 function agentFixture(): {
-  readonly agent: {
-    session: FakeSession;
-    ctx: { effect: (callback: () => unknown) => () => void };
-  };
+  readonly agent: AgentView;
   readonly effects: Array<() => unknown>;
 } {
   const effects: Array<() => unknown> = [];
@@ -160,16 +166,45 @@ describe('install', () => {
     await expect(tool.execute({ code: '1' }, exec)).rejects.toThrow(/agent session/u);
   });
 
-  it('exposes a supported output schema and model schema', async () => {
+  it('fails with an actionable error when the Host session view is gone', async () => {
     const fake = fakeContext();
     const runtime = fakeRuntime();
     install(fake.ctx, runtime.runtime);
     const tool = fake.registered[0];
     if (tool === undefined) throw new Error('tool was not registered');
-    const { assertSupportedJsonSchema, projectToolSchema } = await import('@deepseek-ai/dsh-tools');
-    expect(() => assertSupportedJsonSchema(tool.output.schema)).not.toThrow();
-    const schema = projectToolSchema(tool, true);
-    expect(schema.name).toBe('run_python');
-    expect(schema.parameters).toMatchObject({ type: 'object' });
+    const exec = {
+      callId: 'call-1',
+      signal: new AbortController().signal,
+      agent: { session: {}, ctx: {} },
+    } as unknown as ToolRunContext;
+    await expect(tool.execute({ code: '1' }, exec)).rejects.toThrow(/session log/u);
+  });
+});
+
+describe('activate', () => {
+  it('logs instead of throwing when ctx.tools.register is gone', () => {
+    const errors: string[] = [];
+    const ctx = {
+      tools: {},
+      effect: () => {},
+      logger: { warn: () => {}, error: (message: string) => errors.push(message) },
+    } as unknown as DshContext;
+    expect(() => activate(ctx)).not.toThrow();
+    expect(errors.join('\n')).toMatch(/ctx\.tools\.register/u);
+  });
+
+  it('logs instead of throwing when registration fails', () => {
+    const errors: string[] = [];
+    const ctx = {
+      tools: {
+        register: () => {
+          throw new Error('registry rejected the definition');
+        },
+      },
+      effect: () => {},
+      logger: { warn: () => {}, error: (message: string) => errors.push(message) },
+    } as unknown as DshContext;
+    expect(() => activate(ctx)).not.toThrow();
+    expect(errors.join('\n')).toMatch(/activation failed: registry rejected/u);
   });
 });

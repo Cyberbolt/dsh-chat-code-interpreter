@@ -1,6 +1,6 @@
 {
   "name": "dsh-chat-code-interpreter",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A Python sandbox for DeepSeek Harness Chat mode: let the assistant compute in Python without files, shell or network access.",
   "type": "module",
   "license": "MIT",
@@ -30,7 +30,7 @@
   },
   "engines": {
     "node": ">=22.18",
-    "dsh": "^0.3.0-rc.1"
+    "dsh": ">=0.3.0-rc.1"
   },
   "packageManager": "pnpm@12.4.1",
   "exports": {
@@ -72,23 +72,25 @@
     "check:package": "node scripts/check-package.mjs",
     "check:tarball": "node scripts/check-package.mjs --tarball",
     "check:preset": "node scripts/check-preset.mjs",
+    "sync:preset": "node scripts/sync-preset.mjs",
     "check": "pnpm run build && pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test && pnpm run check:package && pnpm run check:preset",
     "check:publish": "pnpm run check && pnpm run check:tarball",
     "prepack": "pnpm run build"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-home-paths": "^0.3.0-rc.1",
     "@pydantic/monty": "1.7.0"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.0",
     "@deepseek-ai/dsh-agent": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-home-paths": "0.3.0-rc.1",
     "@deepseek-ai/dsh-session": "0.3.0-rc.1",
     "@deepseek-ai/dsh-tools": "0.3.0-rc.1",
     "@eslint/js": "9.39.1",
     "@types/node": "24.10.0",
     "eslint": "9.39.1",
     "prettier": "3.6.2",
+    "semver": "7.8.6",
     "typescript": "5.9.3",
     "typescript-eslint": "8.46.4",
     "vitest": "4.0.8",

@@ -1,0 +1,228 @@
+name: dsh-upstream
+
+# Weekly canary for the DeepSeek Harness releases this plugin runs on.
+#
+# The plugin declares `engines.dsh: >=0.3.0-rc.1` on purpose, so a newer DSH is
+# admitted instead of being blocked by an upper bound. That only stays safe if
+# someone notices when a release changes a surface the plugin uses: this
+# workflow compares the pinned floor with the newest published release, checks
+# the mirrored Host contracts against it, and keeps the restated Chat preset in
+# sync. Drift becomes a reviewed pull request; an incompatible release becomes
+# an issue with the failing log and a pointer to the DSH upgrade guides.
+#
+# `latest` is a placeholder on the `@deepseek-ai/*` npm packages, so the script
+# compares against the highest published version and reports the dist-tags.
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      pinned: ${{ steps.version.outputs.pinned }}
+      latest: ${{ steps.version.outputs.latest }}
+      behind: ${{ steps.version.outputs.behind }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Compare the pinned floor with the newest release
+        id: version
+        run: |
+          set -euo pipefail
+          node scripts/check-dsh-release.mjs --json > "$RUNNER_TEMP/release.json"
+          cat "$RUNNER_TEMP/release.json"
+          node -e '
+            const fs = require("node:fs");
+            const release = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            for (const key of ["pinned", "latest", "behind"]) {
+              console.log(`${key}=${release[key]}`);
+            }
+          ' "$RUNNER_TEMP/release.json" >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        run: |
+          {
+            echo "### DSH release check"
+            echo
+            if [ "${{ steps.version.outputs.behind }}" = "true" ]; then
+              echo "The pinned floor is \`${{ steps.version.outputs.pinned }}\`; \`${{ steps.version.outputs.latest }}\` is published."
+              echo "The compatibility and preset jobs below verify it."
+            else
+              echo "The pinned floor \`${{ steps.version.outputs.pinned }}\` is the newest published release."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  compat:
+    needs: release
+    if: needs.release.outputs.behind == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.release.outputs.latest }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Check the newest release against the mirrored contracts
+        id: compat
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/compat.log"
+          status=0
+          {
+            echo "## DSH ${VERSION}"
+            echo
+            pnpm add -D --save-exact \
+              "@deepseek-ai/dsh-tools@${VERSION}" \
+              "@deepseek-ai/dsh-session@${VERSION}" \
+              "@deepseek-ai/dsh-agent@${VERSION}" \
+              "@deepseek-ai/dsh-home-paths@${VERSION}"
+            pnpm run typecheck
+            pnpm exec vitest run tests/unit tests/compat
+          } > "$log" 2>&1 || status=$?
+          cat "$log"
+          if [ "$status" -eq 0 ]; then
+            echo "compatible=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "compatible=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or update the adaptation issue
+        if: steps.compat.outputs.compatible == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          body="$RUNNER_TEMP/issue.md"
+          {
+            echo "The newest published DeepSeek Harness release is \`${VERSION}\`, and the plugin's"
+            echo "mirrored Host contracts no longer pass \`pnpm typecheck\` / \`tests/compat\` against it."
+            echo
+            echo "Adapt the plugin with \`docs/COMPATIBILITY.md\`: read the upgrade guides for the"
+            echo "surfaces listed there, fix \`src/dsh/contracts.ts\` (and call sites), then verify with"
+            echo "\`pnpm add -D --save-exact @deepseek-ai/dsh-tools@${VERSION} ...\` and \`pnpm check\`."
+            echo
+            echo "Upgrade guides: https://github.com/deepseek-ai/deepseek-harness/tree/master/docs/upgrade-guide"
+            echo
+            echo '```'
+            tail -200 "$RUNNER_TEMP/compat.log"
+            echo '```'
+          } > "$body"
+          number="$(gh issue list --state open --search "DSH ${VERSION} compatibility in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file "$body"
+          else
+            gh issue create --title "DSH ${VERSION} compatibility check failed" --body-file "$body"
+          fi
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### DSH ${{ env.VERSION }} compatibility"
+            echo
+            if [ "${{ steps.compat.outputs.compatible }}" = "true" ]; then
+              echo "The mirrored contracts and the tests pass against the newest release."
+            else
+              echo "The check failed; an adaptation issue was opened or updated."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  preset:
+    needs: release
+    if: needs.release.outputs.behind == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.release.outputs.latest }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Download the shipped Chat preset
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pack"
+          # A throw-away cache keeps a stale shared npm cache from failing the job.
+          npm_config_cache="$RUNNER_TEMP/npm-cache" \
+            npm pack "@deepseek-ai/dsh-web-app@${VERSION}" \
+            --pack-destination "$RUNNER_TEMP/pack"
+          tar -xzf "$RUNNER_TEMP"/pack/*.tgz -C "$RUNNER_TEMP/pack"
+
+      - name: Regenerate cordis.patch.yml
+        run: node scripts/sync-preset.mjs --from "$RUNNER_TEMP/pack/package/presets/chat.patch.yml"
+
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- cordis.patch.yml; then
+            echo "the Chat preset did not change; nothing to open"
+            exit 0
+          fi
+          branch="chore/dsh-${VERSION}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -B "$branch"
+          git add cordis.patch.yml
+          git commit -m "chore(dsh): restate the Chat preset for DSH ${VERSION}"
+          git push --force -u origin "$branch"
+          body="$RUNNER_TEMP/pr-body.md"
+          {
+            echo "Restates the Chat preset in \`cordis.patch.yml\` from \`@deepseek-ai/dsh-web-app\` ${VERSION}."
+            echo
+            echo "The change is generated by \`pnpm sync:preset\`; review it against the shipped"
+            echo "\`presets/chat.patch.yml\` of ${VERSION}. \`pnpm check:preset\` verifies the result"
+            echo "against a running installation, and the compatibility job in the same workflow"
+            echo "checks the mirrored Host contracts against this release."
+          } > "$body"
+          if gh pr view "$branch" > /dev/null 2>&1; then
+            gh pr edit "$branch" --body-file "$body"
+          else
+            gh pr create \
+              --title "chore(dsh): restate the Chat preset for DSH ${VERSION}" \
+              --body-file "$body" \
+              --head "$branch"
+          fi
