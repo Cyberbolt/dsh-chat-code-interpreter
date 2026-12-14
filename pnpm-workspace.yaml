@@ -1,0 +1,4 @@
+allowBuilds:
+  esbuild: true
+# pnpm 12 reads build-script allowlists from this file, not from package.json.
+# Vitest's esbuild dependency needs its install script to produce its binary.

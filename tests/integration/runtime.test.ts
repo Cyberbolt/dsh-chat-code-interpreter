@@ -1,0 +1,85 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { RunPythonArgs } from '../../src/contracts.js';
+import { InterpreterRuntime } from '../../src/runtime.js';
+import { MontySandbox } from '../../src/sandbox.js';
+import { DraftStore } from '../../src/session-drafts.js';
+import { FakeSession, toolCall } from '../helpers.js';
+
+let sandbox: MontySandbox;
+let root: string;
+let runtime: InterpreterRuntime;
+let session: FakeSession;
+let callIndex: number;
+
+beforeAll(async () => {
+  sandbox = new MontySandbox({ maxProcesses: 2 });
+  root = await mkdtemp(join(tmpdir(), 'cci-e2e-'));
+  runtime = new InterpreterRuntime({
+    sandbox,
+    drafts: new DraftStore(),
+    stagingRoot: root,
+  });
+  session = new FakeSession('session-e2e');
+  callIndex = 0;
+});
+
+afterAll(async () => {
+  await runtime.dispose();
+  await rm(root, { recursive: true, force: true });
+});
+
+async function run(args: RunPythonArgs, target = session, signal = new AbortController().signal) {
+  const callId = `call-${callIndex}`;
+  callIndex += 1;
+  target.push(
+    toolCall(target.events.length, callId, {
+      code: args.code,
+      ...(args.saveAs === undefined ? {} : { save_as: args.saveAs }),
+      ...(args.reset === undefined ? {} : { reset: args.reset }),
+    }),
+  );
+  return await runtime.run({ args, session: target, callId, signal });
+}
+
+describe('interpreter end to end', () => {
+  it('persists variables across calls', async () => {
+    expect((await run({ code: 'x = 21' })).ok).toBe(true);
+    const output = await run({ code: 'x * 2' });
+    expect(output.value).toBe('42');
+    expect(output.drafts).toEqual([]);
+  });
+
+  it('records a draft and imports it on the next call', async () => {
+    const saved = await run({ code: 'VALUE = 41', saveAs: 'lib' });
+    expect(saved.saved).toBe('lib');
+    const imported = await run({ code: 'import lib\nlib.VALUE' });
+    expect(imported.value).toBe('41');
+    expect(imported.drafts).toEqual(['lib']);
+  });
+
+  it('keeps the old imported version until reset', async () => {
+    await run({ code: 'VALUE = 42', saveAs: 'lib' });
+    expect((await run({ code: 'import lib\nlib.VALUE' })).value).toBe('41');
+    const reset = await run({ code: 'import lib\nlib.VALUE', reset: true });
+    expect(reset.value).toBe('42');
+    expect(reset.reset).toBe(true);
+  });
+
+  it('inherits drafts from a forked session log prefix', async () => {
+    const fork = new FakeSession('session-fork');
+    fork.push(...session.events.slice(0, 5));
+    const output = await run({ code: 'import lib\nlib.VALUE' }, fork);
+    expect(output.drafts).toEqual(['lib']);
+    expect(output.value).toBe('42');
+  });
+
+  it('renders Python failures without failing the tool call', async () => {
+    const output = await run({ code: '1 / 0' });
+    expect(output.ok).toBe(false);
+    expect(output.error_type).toBe('ZeroDivisionError');
+    expect(output.traceback).toContain('ZeroDivisionError');
+  });
+});

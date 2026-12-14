@@ -1,0 +1,92 @@
+{
+  "name": "dsh-chat-code-interpreter",
+  "version": "0.1.0",
+  "description": "A sandboxed Python interpreter (Pydantic Monty) for DeepSeek Harness Chat mode: run_python with persistent variables and session-log-derived draft modules.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Cyberbolt",
+  "icon": "icon.svg",
+  "homepage": "https://github.com/Cyberbolt/dsh-chat-code-interpreter#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cyberbolt/dsh-chat-code-interpreter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Cyberbolt/dsh-chat-code-interpreter/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "cordis",
+    "python",
+    "code-interpreter",
+    "monty",
+    "sandbox"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22.18",
+    "dsh": "^0.3.0-rc.1"
+  },
+  "packageManager": "pnpm@12.4.1",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "cordis.patch.yml",
+    "locale",
+    "icon.svg",
+    "README.md",
+    "README.zh.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "THIRD_PARTY_NOTICES.zh.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "check:package": "node scripts/check-package.mjs",
+    "check:preset": "node scripts/check-preset.mjs",
+    "check": "pnpm run build && pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test && pnpm run check:package && pnpm run check:preset"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-home-paths": "^0.3.0-rc.1",
+    "@pydantic/monty": "1.7.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.2.0",
+    "@deepseek-ai/dsh-agent": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-session": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.1",
+    "@eslint/js": "9.39.1",
+    "@types/node": "24.10.0",
+    "eslint": "9.39.1",
+    "prettier": "3.6.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.46.4",
+    "vitest": "4.0.8",
+    "yaml": "2.8.1"
+  }
+}
