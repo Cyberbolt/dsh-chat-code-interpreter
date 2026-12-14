@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Static checks for the published bundle: manifest fields, required files,
- * the Chat preset row, locale metadata, the icon, and the compiled import
- * surface. With `--tarball`, also checks the file list `npm pack` would ship.
+ * the Chat preset row, locale metadata, the DSH icon, the repository-level
+ * storefront tile, and the compiled import surface. With `--tarball`, also
+ * checks the file list `npm pack` would ship.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -266,6 +267,35 @@ if (await exists(iconPath)) {
   );
   const info = await stat(iconPath);
   check(info.size <= 256 * 1024, 'icon.svg must stay under 256 KiB');
+}
+
+// The storefront tile consumed by the awesome-dsh-plugin listing: that listing
+// only draws GitHub-hosted raster images and falls back to the owner's GitHub
+// avatar when an entry declares no icon, so the PNG is committed here instead
+// of leaving the SVG as the only artwork. It is repository metadata, not
+// package content, which is why `files` leaves it out; keep it a decodable
+// 180x180 PNG so the market's 16-40px rows stay sharp.
+const tilePath = join(root, 'assets', 'icon-180.png');
+check(await exists(tilePath), 'missing storefront tile: assets/icon-180.png');
+if (await exists(tilePath)) {
+  const tile = await readFile(tilePath);
+  check(
+    tile.subarray(0, 8).toString('hex') === '89504e470d0a1a0a',
+    'assets/icon-180.png must be a PNG',
+  );
+  check(tile.length <= 256 * 1024, 'assets/icon-180.png must stay under 256 KiB');
+  check(
+    tile.toString('ascii', 12, 16) === 'IHDR',
+    'assets/icon-180.png must start with an IHDR chunk',
+  );
+  if (tile.length >= 24 && tile.toString('ascii', 12, 16) === 'IHDR') {
+    const width = tile.readUInt32BE(16);
+    const height = tile.readUInt32BE(20);
+    check(
+      width === 180 && height === 180,
+      `assets/icon-180.png must be 180x180 (got ${width}x${height})`,
+    );
+  }
 }
 
 const distDir = join(root, 'dist');
