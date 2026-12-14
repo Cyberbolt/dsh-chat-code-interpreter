@@ -166,6 +166,29 @@ The compiled output imports only `@pydantic/monty` and `@deepseek-ai/dsh-home-pa
 DeepSeek Harness import is type-only, so a published install cannot break `instanceof`
 checks through duplicate Harness modules.
 
+## Releasing
+
+`.github/workflows/publish.yml` publishes on every push to `main` and can be dispatched from
+`main`; its first step refuses any other ref, because the job holds the token that writes the
+release. The run installs, then `pnpm check:publish` builds, typechecks, lints, runs the unit and
+integration tests, checks the package shape, and asserts the file list `npm pack` would ship.
+
+npm publishing goes through a trusted publisher bound to this repository and that workflow
+filename, so there is no token in the repository. The job publishes when the version in
+`package.json` is not on the registry yet, and refuses the `0.0.0-*` range the placeholder
+releases use. A version that is already there is skipped, so re-running a run is harmless.
+
+The same job then tags that version and publishes the GitHub release for it: tag and title
+`v<version>`, notes generated from the pull requests merged since the previous release, and a
+prerelease marker for a version with a suffix such as `0.2.0-rc.1`. The tag goes on the commit
+the run is on — the default branch tip — because the Releases API asks for the `workflows` scope
+when the target commit's `.github/workflows/` tree differs from the tip, and a `GITHUB_TOKEN`
+never has it. That step is idempotent and also runs when npm already had the version, so
+re-running repairs a missed tag or release.
+
+A release is therefore: bump `package.json`, merge to `main`, watch the workflow. Run
+`pnpm check:publish` locally first to see the tarball assertion before CI does.
+
 ## Uninstall
 
 Remove the bundle from **Plugins**. The Chat preset falls back to the shipped definition, no

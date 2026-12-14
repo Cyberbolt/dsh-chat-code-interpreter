@@ -70,8 +70,11 @@
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
     "check:package": "node scripts/check-package.mjs",
+    "check:tarball": "node scripts/check-package.mjs --tarball",
     "check:preset": "node scripts/check-preset.mjs",
-    "check": "pnpm run build && pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test && pnpm run check:package && pnpm run check:preset"
+    "check": "pnpm run build && pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run test && pnpm run check:package && pnpm run check:preset",
+    "check:publish": "pnpm run check && pnpm run check:tarball",
+    "prepack": "pnpm run build"
   },
   "dependencies": {
     "@deepseek-ai/dsh-home-paths": "^0.3.0-rc.1",
