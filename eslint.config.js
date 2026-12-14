@@ -4,6 +4,10 @@ import tseslint from 'typescript-eslint';
 /**
  * Forbid imports that cross a layer boundary in the wrong direction.
  * The `files` scope keeps each rule on one directory; add new layers here.
+ *
+ * Every shipped layer also refuses `@deepseek-ai/*`: the plugin ships no
+ * runtime dependency on the Host, so a Host shape belongs in
+ * `src/dsh/contracts.ts` (or `src/dsh/paths.ts`) instead of an import.
  */
 function restrictLayer(files, forbidden, message) {
   return {
@@ -11,7 +15,16 @@ function restrictLayer(files, forbidden, message) {
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: forbidden.map((group) => ({ group: [group], message })) },
+        {
+          patterns: [
+            ...forbidden.map((group) => ({ group: [group], message })),
+            {
+              group: ['@deepseek-ai/*', '@deepseek-ai/**'],
+              message:
+                'Mirror the Host shape in src/dsh/contracts.ts; the shipped plugin must not import a DSH package.',
+            },
+          ],
+        },
       ],
     },
   };
@@ -32,10 +45,15 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     },
   },
-  // Dependency direction: core <- drafts/sandbox <- runtime <- tool <- plugin.
+  // Dependency direction: dsh <- core <- drafts/sandbox <- runtime <- tool <- plugin.
+  restrictLayer(
+    ['src/dsh/**/*.ts'],
+    ['../*', '../**'],
+    'dsh mirrors Host contracts and paths; it must not import another layer',
+  ),
   restrictLayer(
     ['src/core/**/*.ts'],
-    ['../*', '../**'],
+    ['../drafts/*', '../sandbox/*', '../runtime/*', '../tool/*', '../plugin.js', '../index.js'],
     'core is the shared kernel; it must not import another layer',
   ),
   restrictLayer(
@@ -74,6 +92,7 @@ export default tseslint.config(
       globals: {
         process: 'readonly',
         console: 'readonly',
+        fetch: 'readonly',
       },
     },
   },

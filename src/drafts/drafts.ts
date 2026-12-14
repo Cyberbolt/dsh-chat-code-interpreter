@@ -6,7 +6,8 @@
  */
 
 import { Buffer } from 'node:buffer';
-import type { SessionEvent } from '@deepseek-ai/dsh-session';
+import { isToolCallData } from '../dsh/contracts.js';
+import type { SessionEventView } from '../dsh/contracts.js';
 import {
   MAX_CODE_CHARS,
   MAX_DRAFTS,
@@ -58,13 +59,14 @@ export function createFoldState(): DraftFoldState {
  */
 export function foldEvent(
   state: DraftFoldState,
-  event: SessionEvent,
+  event: SessionEventView,
   currentCallId: string,
 ): FoldStep {
   if (event.seq !== state.appliedThrough + 1) return 'stop';
-  if (event.type === 'tool/call' && event.data.name === RUN_PYTHON) {
-    if (event.data.callId === currentCallId) return 'stop';
-    const save = parseSaveArguments(event.data.arguments);
+  const data = event.type === 'tool/call' ? event.data : undefined;
+  if (isToolCallData(data) && data.name === RUN_PYTHON) {
+    if (data.callId === currentCallId) return 'stop';
+    const save = parseSaveArguments(data.arguments);
     if (save !== undefined && saveProblem(state, save.name, save.code) === undefined) {
       applyDraft(state, save.name, save.code);
     }

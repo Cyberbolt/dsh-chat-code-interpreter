@@ -166,9 +166,6 @@ importers:
 
   .:
     dependencies:
-      '@deepseek-ai/dsh-home-paths':
-        specifier: ^0.3.0-rc.1
-        version: 0.3.0-rc.1(@deepseek-ai/cordis@4.2.0)
       '@pydantic/monty':
         specifier: 1.7.0
         version: 1.7.0
@@ -179,6 +176,9 @@ importers:
       '@deepseek-ai/dsh-agent':
         specifier: 0.3.0-rc.1
         version: 0.3.0-rc.1(2a848f967c23b68e5528daa88d9e8704)
+      '@deepseek-ai/dsh-home-paths':
+        specifier: 0.3.0-rc.1
+        version: 0.3.0-rc.1(@deepseek-ai/cordis@4.2.0)
       '@deepseek-ai/dsh-session':
         specifier: 0.3.0-rc.1
         version: 0.3.0-rc.1(@deepseek-ai/cordis@4.2.0)(@deepseek-ai/dsh-llm@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0)(@deepseek-ai/dsh-error@0.3.0-rc.1(@deepseek-ai/cordis@4.2.0)))
@@ -197,6 +197,9 @@ importers:
       prettier:
         specifier: 3.6.2
         version: 3.6.2
+      semver:
+        specifier: 7.8.6
+        version: 7.8.6
       typescript:
         specifier: 5.9.3
         version: 5.9.3

@@ -7,9 +7,14 @@
 - 先 `pnpm install`，再 `pnpm check`：构建、类型检查、lint、格式检查、单元与集成
   测试、包检查、Chat 预设比对。
 - `pnpm check:preset` 会把 `cordis.patch.yml` 与当前运行的 DSH Chat 预设比对；
-  未设置 `DSH_INSTALL_DIR` 时跳过。
+  未设置 `DSH_INSTALL_DIR` 时跳过；`pnpm sync:preset` 从已安装的 Harness 重新生成该文件。
 - 本 bundle 通过覆盖 `preset-chat` 只作用于聊天模式。DSH 更新 Chat 预设时，请同步
-  修改 `cordis.patch.yml`。
+  修改 `cordis.patch.yml`（推荐 `pnpm sync:preset`）。
+- 插件支持 DSH 0.3.0-rc.1 及更新版本：`engines.dsh` 不设上限，Host 形状镜像在
+  `src/dsh/`，由 `tests/compat` 对照真实 DSH 包验证；策略与适配步骤见
+  `docs/COMPATIBILITY.md`。`src/` 内禁止 import `@deepseek-ai/*`（ESLint 强制）。
+- `.github/workflows/dsh-upstream.yml` 每周检查 npm 上最新的 DSH：预设漂移开 PR，镜像
+  不匹配开 issue。
 - `tests/integration` 使用真实的 `@pydantic/monty` worker 池，依赖 `pnpm install`
   安装的平台包。
 

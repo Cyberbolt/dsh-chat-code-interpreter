@@ -4,7 +4,7 @@
  * @module dsh-chat-code-interpreter/contracts
  */
 
-import type { SessionEvent } from '@deepseek-ai/dsh-session';
+import type { SessionEventView } from '../dsh/contracts.js';
 
 /** Validated model arguments of one `run_python` call. */
 export interface RunPythonArgs {
@@ -143,7 +143,7 @@ export interface EventSource {
    * @param fromSeq - first sequence number to include.
    * @returns frozen events in log order.
    */
-  readEvents(fromSeq?: number): Promise<readonly SessionEvent[]>;
+  readEvents(fromSeq?: number): Promise<readonly SessionEventView[]>;
 }
 
 /** Minimal logging surface the runtime uses. */

@@ -120,11 +120,18 @@ plugin activates.
 
 The shipped Chat preset is restated wholesale in
 [`cordis.patch.yml`](../cordis.patch.yml), because the Loader replaces a targeted row's
-`config` instead of deep-merging it. When DeepSeek Harness updates the Chat preset, mirror
-the change there.
+`config` instead of deep-merging it. When DeepSeek Harness updates the Chat preset, run
+`pnpm sync:preset` to regenerate it from the installed Harness.
 
-`pnpm check:preset` compares this file with the running installation and fails on drift. It
-skips when `DSH_INSTALL_DIR` is unset (for example in CI).
+`pnpm check:preset` compares this file with the running installation and fails on drift;
+`pnpm sync:preset --check` fails when the file is stale. Both skip when `DSH_INSTALL_DIR` is
+unset (for example in CI).
+
+The plugin supports Harness `0.3.0-rc.1` and newer, with no upper bound: the Host shapes it
+uses are mirrored in [`src/dsh/contracts.ts`](../src/dsh/contracts.ts) and
+[`src/dsh/paths.ts`](../src/dsh/paths.ts), and `tests/compat` verifies them against the real
+packages. See [COMPATIBILITY.md](COMPATIBILITY.md) for the policy, the compatibility table and
+the adaptation steps for a new Harness release.
 
 If the Chat preset was edited from the Web UI, that profile-level edit wins over this bundle
 and the tool disappears from Chat; merge the interpreter row into the profile patch or
@@ -140,6 +147,7 @@ pnpm install
 pnpm check          # build, typecheck, lint, format, tests, package + preset checks
 pnpm test:unit      # pure logic
 pnpm test:integration   # real Monty worker pool
+pnpm sync:preset    # regenerate cordis.patch.yml from the installed Harness
 ```
 
 While the bundle is installed from this directory, rebuild (`pnpm build`) and ask the agent
@@ -150,6 +158,7 @@ Source layout:
 
 - `src/index.ts` — bundle entry: plugin metadata and `apply`.
 - `src/plugin.ts` — composition root: build the runtime, register the tool, tear down.
+- `src/dsh/` — local mirror of the Host contracts and `$DSH_HOME` paths the plugin uses.
 - `src/core/` — shared contracts, limits, text helpers, abort handling.
 - `src/tool/` — `run_python` definition, argument validation, description, rendering.
 - `src/runtime/` — one call: fold drafts, stage them, feed, assemble; staging cleanup.
@@ -162,9 +171,9 @@ Imports only point downward: `core` is the shared kernel; `drafts` and `sandbox`
 `plugin.ts` wires everything and `index.ts` imports only `plugin.ts`. ESLint enforces the
 matrix.
 
-The compiled output imports only `@pydantic/monty` and `@deepseek-ai/dsh-home-paths`; every
-DeepSeek Harness import is type-only, so a published install cannot break `instanceof`
-checks through duplicate Harness modules.
+The compiled output imports only `@pydantic/monty`: the plugin mirrors every Host shape it
+uses, so a published install resolves no DeepSeek Harness package and its `.d.ts` files stay
+self-contained. `pnpm check:package` enforces both rules.
 
 ## Releasing
 

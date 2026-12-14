@@ -6,6 +6,7 @@ import {
   saveProblem,
 } from '../../../src/drafts/drafts.js';
 import { MAX_DRAFTS, MAX_DRAFT_BYTES } from '../../../src/core/limits.js';
+import type { SessionEventView } from '../../../src/dsh/contracts.js';
 import { FakeSession, toolCall, turnStart } from '../../helpers.js';
 
 describe('parseSaveArguments', () => {
@@ -91,6 +92,18 @@ describe('foldEvent', () => {
     expect(saveProblem(state, 'extra', 'x')).toMatch(/at most/u);
     expect(saveProblem(state, 'lib0', 'x'.repeat(MAX_DRAFT_BYTES + 1))).toMatch(/byte limit/u);
   });
+
+  it('skips a tool/call payload that no longer has the folded shape', () => {
+    const state = createFoldState();
+    const event: SessionEventView = {
+      type: 'tool/call',
+      seq: 0,
+      data: { name: 'run_python', arguments: { code: 'x', save_as: 'lib' } },
+    };
+    expect(foldEvent(state, event, 'now')).toBe('applied');
+    expect(state.drafts.size).toBe(0);
+    expect(state.appliedThrough).toBe(0);
+  });
 });
 
 describe('DraftStore feed', () => {
@@ -118,5 +131,21 @@ describe('DraftStore feed', () => {
     const refolded = await store.draftsFor(session, 'call-4');
     expect(refolded.drafts.has('lib')).toBe(true);
     expect(refolded.drafts.has('utils')).toBe(false);
+  });
+
+  it('warns once per session about an unreadable interpreter call', async () => {
+    const { DraftStore } = await import('../../../src/drafts/session-drafts.js');
+    const warnings: string[] = [];
+    const store = new DraftStore({ warn: (message: string) => warnings.push(message) });
+    const session = new FakeSession();
+    const unreadable: SessionEventView = {
+      type: 'tool/call',
+      seq: 0,
+      data: { name: 'run_python', arguments: { code: 'x', save_as: 'lib' } },
+    };
+    session.push(unreadable, { ...unreadable, seq: 1 });
+    await store.draftsFor(session, 'now');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/tool\/call/u);
   });
 });

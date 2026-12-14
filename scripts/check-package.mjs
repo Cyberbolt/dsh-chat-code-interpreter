@@ -44,6 +44,16 @@ async function walk(dir, extension, out = []) {
   return out;
 }
 
+/** Collect files whose name ends with a suffix, such as `.d.ts`. */
+async function walkSuffix(dir, suffix, out = []) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) await walkSuffix(path, suffix, out);
+    else if (entry.name.endsWith(suffix)) out.push(path);
+  }
+  return out;
+}
+
 const imageExtensions = new Set(['.svg', '.png', '.jpg', '.jpeg', '.webp']);
 const maxDetailBytes = 1024 * 1024;
 const maxDetailImageBytes = 5 * 1024 * 1024;
@@ -132,6 +142,8 @@ async function checkDetail(language, detail) {
 }
 
 const pkg = await readJson(join(root, 'package.json'));
+/** Oldest Harness release this plugin supports; `engines.dsh` has no upper bound. */
+const DSH_FLOOR = '0.3.0-rc.1';
 check(pkg.name === 'dsh-chat-code-interpreter', 'package name must be dsh-chat-code-interpreter');
 check(pkg.type === 'module', 'package must be an ES module');
 check(/^\d+\.\d+\.\d+(?:-|$)/u.test(pkg.version ?? ''), 'package version must be valid semver');
@@ -139,8 +151,29 @@ check(
   pkg.dsh?.bundle?.patch === './cordis.patch.yml',
   'dsh.bundle.patch must name ./cordis.patch.yml',
 );
-check(typeof pkg.engines?.dsh === 'string', 'engines.dsh must declare the supported Harness range');
+check(
+  pkg.engines?.dsh === `>=${DSH_FLOOR}`,
+  `engines.dsh must be ">=${DSH_FLOOR}": the supported floor with no upper bound`,
+);
 check(typeof pkg.engines?.node === 'string', 'engines.node must be declared');
+for (const name of Object.keys(pkg.dependencies ?? {})) {
+  if (name.startsWith('@deepseek-ai/')) {
+    failures.push(
+      `dependencies must not contain "${name}"; the shipped plugin mirrors Host shapes instead of importing them`,
+    );
+  }
+}
+for (const name of [
+  '@deepseek-ai/dsh-agent',
+  '@deepseek-ai/dsh-home-paths',
+  '@deepseek-ai/dsh-session',
+  '@deepseek-ai/dsh-tools',
+]) {
+  check(
+    pkg.devDependencies?.[name] === DSH_FLOOR,
+    `${name} must pin the supported floor ${DSH_FLOOR} in devDependencies`,
+  );
+}
 check(
   pkg.exports?.['.']?.default === './dist/index.js',
   'exports["."].default must be dist/index.js',
@@ -166,6 +199,8 @@ const required = [
   'THIRD_PARTY_NOTICES.zh.md',
   'docs/TECHNICAL.md',
   'docs/TECHNICAL.zh.md',
+  'docs/COMPATIBILITY.md',
+  'docs/COMPATIBILITY.zh.md',
   'docs/preview.svg',
 ];
 for (const file of required) {
@@ -235,11 +270,7 @@ if (await exists(iconPath)) {
 
 const distDir = join(root, 'dist');
 if (await exists(distDir)) {
-  const allowed = new Set([
-    '@pydantic/monty',
-    '@pydantic/monty/node',
-    '@deepseek-ai/dsh-home-paths',
-  ]);
+  const allowed = new Set(['@pydantic/monty', '@pydantic/monty/node']);
   const specifierPattern =
     /\bfrom\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)|\bimport\s+['"]([^'"]+)['"]/gu;
   for (const file of await walk(distDir, '.js')) {
@@ -257,6 +288,19 @@ if (await exists(distDir)) {
     }
   }
   notes.push(`dist imports are limited to ${[...allowed].join(', ')}`);
+
+  // Published types must stay self-contained too: a `.d.ts` that imports a
+  // `@deepseek-ai/*` package would only type-check for someone who installed
+  // the Host, so the mirrored contracts are the package boundary.
+  const dshSpecifier = /\bfrom\s*['"]@deepseek-ai\/|\bimport\s*\(\s*['"]@deepseek-ai\//u;
+  for (const file of await walkSuffix(distDir, '.d.ts')) {
+    const source = await readFile(file, 'utf8');
+    if (dshSpecifier.test(source)) {
+      failures.push(
+        `${relative(root, file)} references a DSH package; mirror Host shapes in src/dsh/contracts.ts`,
+      );
+    }
+  }
 }
 
 if (checkTarball) {
