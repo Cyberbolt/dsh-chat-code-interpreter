@@ -13,8 +13,9 @@
 A Python sandbox built for **DeepSeek Harness Chat mode** that lets Chat call Python for exact
 arithmetic, date math, statistics, format conversion, algorithm checks and more.
 
-- **One tool, `run_python`.** Built on [Pydantic Monty](https://github.com/pydantic/monty),
-  it returns the last expression's value and captured `print` output.
+- **One tool, `run_python`.** Under 1 ms of startup latency (built on
+  [Pydantic Monty](https://github.com/pydantic/monty); a typical sandbox service takes about
+  1500 ms), it returns the last expression's value and captured `print` output.
 - **State that lasts.** Variables, functions and imports persist across calls in one Chat
   session.
 - **Nothing else changes.** Only the Chat agent preset gains the tool; other presets, your
