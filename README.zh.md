@@ -13,8 +13,7 @@
 专为 **DeepSeek Harness 聊天模式** 打造的 Python 沙箱：让聊天模式支持 Python 调用，可以做精确算术运算、
 日期计算、统计、格式转换和算法验证等。
 
-- **只有一个工具 `run_python`**，基于 [Pydantic Monty](https://github.com/pydantic/monty)，
-  返回最后一个表达式的值和捕获的 `print` 输出。
+- **只有一个工具 `run_python`**，不到 1ms 的启动延迟（基于 [Pydantic Monty](https://github.com/pydantic/monty)，普通沙盒服务大约是 1500ms），返回最后一个表达式的值和捕获的 `print` 输出。
 - **状态会保留**：变量、函数与 import 在同一个聊天会话内跨调用有效。
 - **其他一切不变**：只有 Chat Agent 预设多了这个工具，其他预设、工作区与宿主工具不受影响。
 - **默认安全**：无网络、无宿主文件、无 Shell、无环境变量、无第三方包。
